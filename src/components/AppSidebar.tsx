@@ -19,7 +19,7 @@ export function AppSidebar() {
   const collapsed = state === 'collapsed';
   const { logout, user } = useAuth();
   const { settings } = useData();
-  const { isDark, toggle, t } = useTheme();
+  const { isDark, toggle, t, language } = useTheme();
 
   const navItems = [
     { title: t('Dashboard', 'لوحة التحكم'), url: '/', icon: LayoutDashboard },

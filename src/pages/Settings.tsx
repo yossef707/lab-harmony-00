@@ -135,7 +135,7 @@ export default function SettingsPage() {
           <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
             <Type className="w-5 h-5" /> {t('App Font', 'خط التطبيق')}
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
             {fonts.map(f => (
               <button
                 key={f.value}
@@ -148,6 +148,55 @@ export default function SettingsPage() {
                 <span className="text-xs text-muted-foreground">{f.sample}</span>
               </button>
             ))}
+          </div>
+
+          {/* Font Weight */}
+          <div className="mb-4">
+            <label className="text-sm font-medium text-muted-foreground mb-2 block">{t('Font Weight', 'وزن الخط')}</label>
+            <div className="flex gap-2 flex-wrap">
+              {([
+                { value: 'light' as FontWeight, label: t('Light', 'خفيف') },
+                { value: 'normal' as FontWeight, label: t('Normal', 'عادي') },
+                { value: 'medium' as FontWeight, label: t('Medium', 'متوسط') },
+                { value: 'semibold' as FontWeight, label: t('Semi Bold', 'شبه عريض') },
+                { value: 'bold' as FontWeight, label: t('Bold', 'عريض') },
+              ]).map(w => (
+                <button
+                  key={w.value}
+                  onClick={() => setFontWeight(w.value)}
+                  className={`px-4 py-2 rounded-lg border text-sm transition-all ${fontWeight === w.value
+                    ? 'border-primary bg-primary/10 ring-1 ring-primary text-primary'
+                    : 'border-border hover:border-primary/40 text-foreground bg-card'}`}
+                  style={{ fontWeight: w.value === 'light' ? 300 : w.value === 'normal' ? 400 : w.value === 'medium' ? 500 : w.value === 'semibold' ? 600 : 700 }}
+                >
+                  {w.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Font Size */}
+          <div>
+            <label className="text-sm font-medium text-muted-foreground mb-2 block">{t('Font Size', 'حجم الخط')}</label>
+            <div className="flex gap-2 flex-wrap">
+              {([
+                { value: 'sm' as FontSize, label: t('Small', 'صغير'), preview: 'A' },
+                { value: 'base' as FontSize, label: t('Medium', 'متوسط'), preview: 'A' },
+                { value: 'lg' as FontSize, label: t('Large', 'كبير'), preview: 'A' },
+                { value: 'xl' as FontSize, label: t('Extra Large', 'كبير جداً'), preview: 'A' },
+              ]).map(s => (
+                <button
+                  key={s.value}
+                  onClick={() => setFontSize(s.value)}
+                  className={`px-4 py-2 rounded-lg border transition-all flex items-center gap-2 ${fontSize === s.value
+                    ? 'border-primary bg-primary/10 ring-1 ring-primary text-primary'
+                    : 'border-border hover:border-primary/40 text-foreground bg-card'}`}
+                >
+                  <span style={{ fontSize: s.value === 'sm' ? 12 : s.value === 'base' ? 14 : s.value === 'lg' ? 17 : 20 }}>{s.preview}</span>
+                  <span className="text-sm">{s.label}</span>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
