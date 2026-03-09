@@ -2,7 +2,7 @@ import React from 'react';
 import {
   LayoutDashboard, Users, FlaskConical, ClipboardList, Stethoscope,
   Building2, Package, BarChart3, Settings, UserCog, History, Timer, Calculator,
-  Moon, Sun, LogOut, Microscope,
+  Moon, Sun, LogOut, Microscope, FileText,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
