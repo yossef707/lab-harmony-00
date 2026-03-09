@@ -38,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = (username: string, password: string): boolean => {
     const users: User[] = JSON.parse(localStorage.getItem('lms_users') || '[]');
-    const allUsers = [defaultAdmin, ...users];
+    const allUsers = [defaultAdmin, defaultVendor, ...users];
     const found = allUsers.find(u => u.username === username && u.password === password);
     if (found) {
       setUser(found);

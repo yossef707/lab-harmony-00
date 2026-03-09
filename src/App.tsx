@@ -73,7 +73,8 @@ function AppRoutes() {
   const { trialExpired, isActivated } = useLicense();
 
   if (!isAuthenticated) return <Login />;
-  if (trialExpired && !isActivated) return <TrialExpiredScreen />;
+  const { user } = useAuth();
+  if (trialExpired && !isActivated && user?.role !== 'admin' && user?.role !== 'vendor') return <TrialExpiredScreen />;
 
   return (
     <Routes>
