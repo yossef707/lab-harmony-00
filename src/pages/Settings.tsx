@@ -8,7 +8,17 @@ import { toast } from 'sonner';
 
 export default function SettingsPage() {
   const { settings, updateSettings } = useData();
+  const { themeColor, setThemeColor } = useTheme();
   const [form, setForm] = useState({ ...settings });
+
+  const themeColors: { value: ThemeColor; label: string; color: string }[] = [
+    { value: 'blue', label: 'Blue', color: 'bg-blue-500' },
+    { value: 'green', label: 'Green', color: 'bg-green-500' },
+    { value: 'purple', label: 'Purple', color: 'bg-purple-500' },
+    { value: 'teal', label: 'Teal', color: 'bg-teal-500' },
+    { value: 'rose', label: 'Rose', color: 'bg-rose-500' },
+    { value: 'amber', label: 'Amber', color: 'bg-amber-500' },
+  ];
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
