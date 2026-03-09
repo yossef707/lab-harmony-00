@@ -213,6 +213,91 @@ export default function SettingsPage() {
           <Save className="w-4 h-4" /> {t('Save Settings', 'حفظ الإعدادات')}
         </Button>
       </div>
+
+      {/* Backup & Restore */}
+      <div className="bg-card rounded-xl border border-border p-6 space-y-6">
+        <h2 className="font-heading font-semibold text-foreground flex items-center gap-2">
+          <Database className="w-5 h-5" /> {t('Backup & Restore', 'النسخ الاحتياطي والاستعادة')}
+        </h2>
+
+        {/* Data Summary */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { label: t('Patients', 'المرضى'), count: patients.length },
+            { label: t('Visits', 'الزيارات'), count: visits.length },
+            { label: t('Tests', 'الفحوصات'), count: tests.length },
+            { label: t('Categories', 'الأقسام'), count: categories.length },
+            { label: t('Doctors', 'الأطباء'), count: doctors.length },
+            { label: t('Labs', 'المختبرات'), count: labs.length },
+            { label: t('Inventory', 'المخزون'), count: inventory.length },
+            { label: t('Users', 'المستخدمين'), count: users.length },
+          ].map(item => (
+            <div key={item.label} className="bg-muted/50 rounded-lg p-3 text-center">
+              <p className="text-lg font-bold text-foreground">{item.count}</p>
+              <p className="text-xs text-muted-foreground">{item.label}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Backup */}
+        <div className="flex flex-col sm:flex-row gap-3">
+          <Button
+            onClick={() => {
+              const json = exportAllData();
+              const blob = new Blob([json], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `lab-backup-${new Date().toISOString().slice(0, 10)}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+              toast.success(t('Backup downloaded successfully!', 'تم تنزيل النسخة الاحتياطية بنجاح!'));
+            }}
+            className="gap-2"
+            variant="outline"
+          >
+            <Download className="w-4 h-4" /> {t('Download Backup', 'تنزيل نسخة احتياطية')}
+          </Button>
+
+          <Button
+            onClick={() => restoreInputRef.current?.click()}
+            className="gap-2"
+            variant="outline"
+          >
+            <UploadCloud className="w-4 h-4" /> {t('Restore from Backup', 'استعادة من نسخة احتياطية')}
+          </Button>
+          <input
+            ref={restoreInputRef}
+            type="file"
+            accept=".json"
+            className="hidden"
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (!file) return;
+              const reader = new FileReader();
+              reader.onload = (ev) => {
+                const json = ev.target?.result as string;
+                const ok = importAllData(json);
+                if (ok) {
+                  toast.success(t('Data restored successfully! Page will reload.', 'تمت استعادة البيانات بنجاح! سيتم إعادة تحميل الصفحة.'));
+                  setTimeout(() => window.location.reload(), 1000);
+                } else {
+                  toast.error(t('Invalid backup file. Please select a valid backup.', 'ملف النسخة الاحتياطية غير صالح. يرجى اختيار ملف صالح.'));
+                }
+              };
+              reader.readAsText(file);
+              e.target.value = '';
+            }}
+          />
+        </div>
+
+        <div className="flex items-start gap-2 p-3 rounded-lg bg-warning/10 border border-warning/30">
+          <AlertTriangle className="w-4 h-4 text-warning mt-0.5 shrink-0" />
+          <p className="text-xs text-warning">
+            {t('Restoring a backup will replace ALL current data. Make sure to download a backup first.', 'استعادة نسخة احتياطية ستستبدل جميع البيانات الحالية. تأكد من تنزيل نسخة احتياطية أولاً.')}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }

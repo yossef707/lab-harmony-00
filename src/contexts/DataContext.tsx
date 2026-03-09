@@ -234,6 +234,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addInventoryItem, updateInventoryItem, deleteInventoryItem,
       addUser, updateUser, deleteUser,
       updateSettings,
+      exportAllData, importAllData,
     }}>
       {children}
     </DataContext.Provider>
