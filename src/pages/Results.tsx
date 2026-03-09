@@ -58,7 +58,7 @@ export default function Results() {
 
   const generateReportHTML = () => {
     if (!visit || !patient) return '';
-    const { font, fontWeight, fontSize, language } = themeSettings;
+    // font, fontWeight, fontSize, language already from useTheme()
     const fontFamilies: Record<string, string> = {
       inter: "'Inter', sans-serif", cairo: "'Cairo', sans-serif", 'noto-sans': "'Noto Sans', sans-serif",
       roboto: "'Roboto', sans-serif", poppins: "'Poppins', sans-serif", tajawal: "'Tajawal', sans-serif",
