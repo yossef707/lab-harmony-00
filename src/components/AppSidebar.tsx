@@ -1,18 +1,50 @@
 import React from 'react';
 import {
-  LayoutDashboard, Users, FlaskConical, ClipboardList, Stethoscope,
-  Building2, Package, BarChart3, Settings, UserCog, History, Timer, Calculator,
-  Moon, Sun, LogOut, Microscope, FileText,
+  LayoutDashboard,
+  HeartPulse,
+  Users,
+  FlaskConical,
+  ClipboardList,
+  Stethoscope,
+  Building2,
+  Package,
+  BarChart3,
+  Settings,
+  UserCog,
+  History,
+  Timer,
+  Moon,
+  Sun,
+  LogOut,
+  Microscope,
+  FileText,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
-  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
-  SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem,
-  SidebarFooter, useSidebar,
+  Sidebar,
+  SidebarContent,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarFooter,
+  useSidebar,
 } from '@/components/ui/sidebar';
+
+function DashboardNavIcon3D() {
+  return (
+    <span className="relative grid place-items-center w-8 h-8 rounded-xl bg-gradient-to-br from-primary via-accent to-warning shadow-md ring-1 ring-sidebar-border/60">
+      <span className="absolute inset-[1px] rounded-[calc(theme(borderRadius.lg)-2px)] bg-sidebar-accent/35 backdrop-blur-sm" />
+      <span className="absolute -inset-2 rounded-2xl bg-gradient-to-br from-primary/25 via-accent/20 to-warning/25 blur-md" />
+      <HeartPulse className="relative w-4 h-4 text-primary-foreground drop-shadow-sm" strokeWidth={2.25} />
+    </span>
+  );
+}
 
 export function AppSidebar() {
   const { state } = useSidebar();
