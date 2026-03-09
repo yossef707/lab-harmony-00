@@ -21,6 +21,7 @@ import Statistics from "@/pages/Statistics";
 import Users from "@/pages/Users";
 import SettingsPage from "@/pages/Settings";
 import Tools from "@/pages/Tools";
+import Reports from "@/pages/Reports";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
