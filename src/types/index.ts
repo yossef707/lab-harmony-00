@@ -104,6 +104,9 @@ export interface LabSettings {
   labPhone?: string;
   doctorSignature?: string;
   doctorName?: string;
+  loginWelcomeTitle?: string;
+  loginWelcomeSubtitle?: string;
+  loginTagline?: string;
 }
 
 export interface ESRTimer {

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { Microscope, Lock, User, AlertCircle, Eye, EyeOff, ArrowRight, ShieldCheck, BadgeCheck } from 'lucide-react';
+import { Microscope, Lock, User, AlertCircle, Eye, EyeOff, ArrowRight, ShieldCheck, BadgeCheck, Globe } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -10,7 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 export default function Login() {
   const { login } = useAuth();
   const { settings } = useData();
-  const { t } = useTheme();
+  const { t, language, setLanguage } = useTheme();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -28,8 +28,21 @@ export default function Login() {
     if (!success) setError(t('Invalid username or password', 'اسم المستخدم أو كلمة المرور غير صحيحة'));
   };
 
+  const toggleLanguage = () => {
+    setLanguage(language === 'en' ? 'ar' : 'en');
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-muted/30">
+      {/* Language Toggle - Top Right */}
+      <button
+        onClick={toggleLanguage}
+        className="absolute top-4 right-4 z-20 flex items-center gap-2 px-3 py-2 rounded-xl bg-card/80 backdrop-blur-sm border border-border/50 text-sm font-medium text-foreground hover:bg-card transition-colors shadow-sm"
+      >
+        <Globe className="w-4 h-4 text-primary" />
+        {language === 'en' ? 'العربية' : 'English'}
+      </button>
+
       {/* Background pattern */}
       <div className="absolute inset-0 opacity-[0.03]" style={{
         backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
@@ -66,10 +79,10 @@ export default function Login() {
 
               <div>
                 <h2 className="text-2xl font-heading font-extrabold text-foreground tracking-tight">
-                  {t('Precision Diagnostics', 'تشخيصات دقيقة')}
+                  {settings.loginWelcomeTitle || t('Precision Diagnostics', 'تشخيصات دقيقة')}
                 </h2>
                 <p className="text-muted-foreground text-sm mt-3 max-w-[280px] mx-auto leading-relaxed">
-                  {t(
+                  {settings.loginWelcomeSubtitle || t(
                     `Access the advanced laboratory management system for ${settings.labName || 'MedLab Pro'}. Delivering accuracy in every sample.`,
                     `الوصول إلى نظام إدارة المختبر المتقدم لـ ${settings.labName || 'MedLab Pro'}. تقديم الدقة في كل عينة.`
                   )}
@@ -94,7 +107,7 @@ export default function Login() {
               {t('Welcome Back', 'مرحباً بعودتك')}
             </h1>
             <p className="text-muted-foreground text-sm mb-7">
-              {t('Please enter your credentials to access the portal.', 'يرجى إدخال بيانات الاعتماد للوصول إلى البوابة.')}
+              {settings.loginTagline || t('Please enter your credentials to access the portal.', 'يرجى إدخال بيانات الاعتماد للوصول إلى البوابة.')}
             </p>
 
             <form onSubmit={handleSubmit} className="space-y-5">
@@ -122,9 +135,6 @@ export default function Login() {
               <div className="space-y-1.5">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-semibold text-foreground">{t('Password', 'كلمة المرور')}</label>
-                  <button type="button" className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors">
-                    {t('Forgot password?', 'نسيت كلمة المرور؟')}
-                  </button>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -161,10 +171,6 @@ export default function Login() {
                 {t('Log in to Dashboard', 'تسجيل الدخول')}
                 <ArrowRight className="w-4 h-4" />
               </Button>
-
-              <p className="text-center text-xs text-muted-foreground pt-1">
-                {t('Default: admin / admin123', 'افتراضي: admin / admin123')}
-              </p>
             </form>
 
             {/* Footer badge */}
