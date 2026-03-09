@@ -19,6 +19,15 @@ const defaultAdmin: User = {
   permissions: { dataEntry: true, printing: true, financialReports: true, fullAdmin: true },
 };
 
+const defaultVendor: User = {
+  id: 'vendor-1',
+  username: 'vendor@medlab.com',
+  password: 'Vendor@2026',
+  fullName: 'Vendor Manager',
+  role: 'vendor',
+  permissions: { dataEntry: true, printing: true, financialReports: true, fullAdmin: true },
+};
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
