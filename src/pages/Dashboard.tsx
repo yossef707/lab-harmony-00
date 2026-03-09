@@ -62,19 +62,21 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Welcome */}
+      {/* Welcome with user profile */}
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="page-header">Dashboard</h1>
-          <p className="text-muted-foreground text-sm mt-1">Welcome back, {user?.fullName}</p>
-        </div>
-        {user?.photo ? (
-          <img src={user.photo} alt="" className="w-12 h-12 rounded-full object-cover border-2 border-primary/20" />
-        ) : (
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center text-primary font-heading font-bold text-lg">
-            {user?.fullName?.charAt(0) || 'A'}
+        <div className="flex items-center gap-4">
+          {user?.photo ? (
+            <img src={user.photo} alt="" className="w-14 h-14 rounded-full object-cover border-2 border-primary/30 shadow-sm" />
+          ) : (
+            <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center text-primary font-heading font-bold text-xl shadow-sm">
+              {user?.fullName?.charAt(0) || 'A'}
+            </div>
+          )}
+          <div>
+            <h1 className="page-header">Dashboard</h1>
+            <p className="text-muted-foreground text-sm mt-0.5">Welcome back, <span className="font-semibold text-foreground">{user?.fullName}</span></p>
           </div>
-        )}
+        </div>
       </div>
 
       {/* Stats */}

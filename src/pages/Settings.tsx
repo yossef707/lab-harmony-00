@@ -100,6 +100,20 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        <div className="border-t border-border pt-6">
+          <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2"><Palette className="w-5 h-5" /> Theme Color</h2>
+          <div className="flex gap-3 flex-wrap">
+            {themeColors.map(tc => (
+              <button
+                key={tc.value}
+                onClick={() => setThemeColor(tc.value)}
+                className={`w-10 h-10 rounded-full ${tc.color} transition-all ${themeColor === tc.value ? 'ring-2 ring-offset-2 ring-foreground scale-110' : 'opacity-70 hover:opacity-100'}`}
+                title={tc.label}
+              />
+            ))}
+          </div>
+        </div>
+
         <Button onClick={handleSave} className="gap-2"><Save className="w-4 h-4" /> Save Settings</Button>
       </div>
     </div>

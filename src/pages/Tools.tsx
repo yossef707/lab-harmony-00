@@ -85,7 +85,7 @@ export default function Tools() {
 
       {activeTab === 'esr' && (
         <div className="bg-card rounded-xl border border-border p-6">
-          <h2 className="font-heading font-semibold text-foreground mb-4">ESR Timer (60 min countdown)</h2>
+          <h2 className="font-heading font-semibold text-foreground mb-4">ESR Timer (custom countdown)</h2>
 
           <div className="flex gap-2 mb-6 flex-wrap">
             <Input
