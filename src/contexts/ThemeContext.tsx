@@ -28,7 +28,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const setThemeColor = (c: ThemeColor) => setThemeColorState(c);
 
   return (
-    <ThemeContext.Provider value={{ isDark, toggle: () => setIsDark(p => !p) }}>
+    <ThemeContext.Provider value={{ isDark, toggle: () => setIsDark(p => !p), themeColor, setThemeColor }}>
       {children}
     </ThemeContext.Provider>
   );
