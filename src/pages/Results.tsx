@@ -262,14 +262,12 @@ export default function Results() {
                                 {flag === 'normal' && <span className="text-success font-semibold">✓ N</span>}
                               </td>
                               <td className="p-2">
-                                {testDef?.comments && testDef.comments.length > 0 ? (
-                                  <select value={currentComment} onChange={e => setEditedComments(c => ({ ...c, [rt.id]: e.target.value }))} className="h-8 rounded border border-input bg-background px-2 text-xs">
-                                    <option value="">-</option>
-                                    {testDef.comments.map(c => <option key={c} value={c}>{c}</option>)}
-                                  </select>
-                                ) : (
-                                  <Input value={currentComment} onChange={e => setEditedComments(c => ({ ...c, [rt.id]: e.target.value }))} className="h-8 text-xs w-32" placeholder={t('Comment', 'ملاحظة')} />
-                                )}
+                                <CommentSelector
+                                  predefined={testDef?.comments || []}
+                                  currentComment={currentComment}
+                                  onChange={(val) => setEditedComments(c => ({ ...c, [rt.id]: val }))}
+                                  t={t}
+                                />
                               </td>
                             </tr>
                           );
