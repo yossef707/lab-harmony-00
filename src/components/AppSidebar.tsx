@@ -24,6 +24,7 @@ const navItems = [
   { title: 'Doctors', url: '/doctors', icon: Stethoscope },
   { title: 'Laboratories', url: '/laboratories', icon: Building2 },
   { title: 'Inventory', url: '/inventory', icon: Package },
+  { title: 'Reports', url: '/reports', icon: FileText },
   { title: 'Statistics', url: '/statistics', icon: BarChart3 },
   { title: 'Users', url: '/users', icon: UserCog },
   { title: 'Tools', url: '/tools', icon: Timer },
