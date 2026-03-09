@@ -106,7 +106,7 @@ export default function Results() {
     <div class="header">
       ${isRTL ? `<div class="header-info">
         <h1>${settings.labName}</h1>
-        ${settings.labNameEn ? `<h2>${settings.labNameEn}</h2>` : ''}
+        
         <p class="sub">${settings.labAddress || ''}</p>
         ${settings.labPhone ? `<p class="sub">📞 ${settings.labPhone}</p>` : ''}
       </div>
