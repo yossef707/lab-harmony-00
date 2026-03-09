@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { Patient, Visit, LabTest, TestCategory, Doctor, ExternalLab, InventoryItem, LabSettings, User } from '@/types';
+import { Patient, Visit, LabTest, TestCategory, Doctor, ExternalLab, InventoryItem, LabSettings, User, Shift } from '@/types';
 
 interface DataContextType {
   patients: Patient[];
