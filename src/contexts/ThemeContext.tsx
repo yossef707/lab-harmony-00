@@ -97,6 +97,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [font]);
 
   useEffect(() => {
+    document.body.style.fontWeight = fontWeightMap[fontWeight];
+    localStorage.setItem('lms_font_weight', fontWeight);
+  }, [fontWeight]);
+
+  useEffect(() => {
+    document.documentElement.style.fontSize = fontSizeMap[fontSize];
+    localStorage.setItem('lms_font_size', fontSize);
+  }, [font]);
+
+  useEffect(() => {
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
     document.documentElement.lang = language;
     localStorage.setItem('lms_language', language);
