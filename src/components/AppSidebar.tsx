@@ -2,7 +2,7 @@ import React from 'react';
 import {
   LayoutDashboard, Users, FlaskConical, ClipboardList, Stethoscope,
   Building2, Package, BarChart3, Settings, UserCog, History, Timer, Calculator,
-  Moon, Sun, LogOut, Microscope,
+  Moon, Sun, LogOut, Microscope, FileText,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,6 +24,7 @@ const navItems = [
   { title: 'Doctors', url: '/doctors', icon: Stethoscope },
   { title: 'Laboratories', url: '/laboratories', icon: Building2 },
   { title: 'Inventory', url: '/inventory', icon: Package },
+  { title: 'Reports', url: '/reports', icon: FileText },
   { title: 'Statistics', url: '/statistics', icon: BarChart3 },
   { title: 'Users', url: '/users', icon: UserCog },
   { title: 'Tools', url: '/tools', icon: Timer },

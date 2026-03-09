@@ -16,15 +16,18 @@ export default function Layout() {
             <div className="flex items-center gap-3">
               <SidebarTrigger />
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 bg-muted/50 rounded-full pl-3 pr-4 py-1.5">
               {user?.photo ? (
-                <img src={user.photo} alt="" className="w-8 h-8 rounded-full object-cover border-2 border-primary/20" />
+                <img src={user.photo} alt="" className="w-8 h-8 rounded-full object-cover border-2 border-primary/30 shadow-sm" />
               ) : (
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center text-primary font-bold text-sm shadow-sm">
                   {user?.fullName?.charAt(0) || 'A'}
                 </div>
               )}
-              <span className="text-sm font-medium text-foreground hidden sm:block">{user?.fullName}</span>
+              <div className="hidden sm:block">
+                <p className="text-sm font-semibold text-foreground leading-tight">{user?.fullName}</p>
+                <p className="text-xs text-muted-foreground leading-tight">{user?.role || 'User'}</p>
+              </div>
             </div>
           </header>
           <main className="flex-1 p-4 md:p-6 overflow-auto">

@@ -21,6 +21,7 @@ import Statistics from "@/pages/Statistics";
 import Users from "@/pages/Users";
 import SettingsPage from "@/pages/Settings";
 import Tools from "@/pages/Tools";
+import Reports from "@/pages/Reports";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -42,6 +43,7 @@ function AppRoutes() {
         <Route path="/doctors" element={<Doctors />} />
         <Route path="/laboratories" element={<Laboratories />} />
         <Route path="/inventory" element={<Inventory />} />
+        <Route path="/reports" element={<Reports />} />
         <Route path="/statistics" element={<Statistics />} />
         <Route path="/users" element={<Users />} />
         <Route path="/settings" element={<SettingsPage />} />
