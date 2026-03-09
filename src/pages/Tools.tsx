@@ -17,6 +17,7 @@ export default function Tools() {
   // ESR Timer
   const [esrTimers, setEsrTimers] = useState<ESREntry[]>([]);
   const [newSample, setNewSample] = useState('');
+  const [newDuration, setNewDuration] = useState('60');
   const intervalRef = useRef<ReturnType<typeof setInterval>>();
 
   useEffect(() => {
