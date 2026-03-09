@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Save, Printer, ArrowUp, ArrowDown, FileText } from 'lucide-react';
+import { Search, Save, Printer, ArrowUp, ArrowDown, FileText, ChevronDown, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -262,14 +262,12 @@ export default function Results() {
                                 {flag === 'normal' && <span className="text-success font-semibold">✓ N</span>}
                               </td>
                               <td className="p-2">
-                                {testDef?.comments && testDef.comments.length > 0 ? (
-                                  <select value={currentComment} onChange={e => setEditedComments(c => ({ ...c, [rt.id]: e.target.value }))} className="h-8 rounded border border-input bg-background px-2 text-xs">
-                                    <option value="">-</option>
-                                    {testDef.comments.map(c => <option key={c} value={c}>{c}</option>)}
-                                  </select>
-                                ) : (
-                                  <Input value={currentComment} onChange={e => setEditedComments(c => ({ ...c, [rt.id]: e.target.value }))} className="h-8 text-xs w-32" placeholder={t('Comment', 'ملاحظة')} />
-                                )}
+                                <CommentSelector
+                                  predefined={testDef?.comments || []}
+                                  currentComment={currentComment}
+                                  onChange={(val) => setEditedComments(c => ({ ...c, [rt.id]: val }))}
+                                  t={t}
+                                />
                               </td>
                             </tr>
                           );
@@ -288,6 +286,82 @@ export default function Results() {
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/* Multi-comment selector: checkboxes for predefined + free text */
+function CommentSelector({ predefined, currentComment, onChange, t }: { predefined: string[]; currentComment: string; onChange: (val: string) => void; t: (en: string, ar: string) => string }) {
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [customText, setCustomText] = useState('');
+
+  // Parse current comment into array (separated by " | ")
+  const selected = currentComment ? currentComment.split(' | ').filter(Boolean) : [];
+
+  const toggleComment = (c: string) => {
+    const newSelected = selected.includes(c) ? selected.filter(s => s !== c) : [...selected, c];
+    onChange(newSelected.join(' | '));
+  };
+
+  const addCustom = () => {
+    if (customText.trim() && !selected.includes(customText.trim())) {
+      onChange([...selected, customText.trim()].join(' | '));
+      setCustomText('');
+    }
+  };
+
+  if (predefined.length === 0) {
+    return <Input value={currentComment} onChange={e => onChange(e.target.value)} className="h-8 text-xs w-36" placeholder={t('Comment', 'ملاحظة')} />;
+  }
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setShowDropdown(!showDropdown)}
+        className="h-8 min-w-[100px] max-w-[200px] rounded border border-input bg-background px-2 text-xs text-start truncate flex items-center gap-1"
+      >
+        {selected.length > 0 ? (
+          <span className="truncate">{selected.length} {t('selected', 'مختار')}</span>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        )}
+        <ChevronDown className="w-3 h-3 shrink-0 text-muted-foreground ms-auto" />
+      </button>
+      {showDropdown && (
+        <div className="absolute z-50 top-9 start-0 bg-card border border-border rounded-lg shadow-lg p-2 min-w-[220px] max-h-[240px] overflow-auto animate-fade-in">
+          {predefined.map(c => (
+            <label key={c} className="flex items-center gap-2 px-2 py-1.5 hover:bg-muted/50 rounded cursor-pointer text-xs">
+              <input type="checkbox" checked={selected.includes(c)} onChange={() => toggleComment(c)} className="rounded" />
+              <span className="text-foreground">{c}</span>
+            </label>
+          ))}
+          <div className="border-t border-border mt-1 pt-1">
+            <div className="flex gap-1 px-1">
+              <Input
+                value={customText}
+                onChange={e => setCustomText(e.target.value)}
+                onKeyDown={e => e.key === 'Enter' && addCustom()}
+                className="h-6 text-[10px] flex-1"
+                placeholder={t('Custom comment...', 'تعليق مخصص...')}
+              />
+              <button onClick={addCustom} className="text-primary text-xs font-medium px-1">{t('Add', 'إضافة')}</button>
+            </div>
+          </div>
+          {selected.length > 0 && (
+            <div className="border-t border-border mt-1 pt-1 px-2">
+              <p className="text-[10px] text-muted-foreground mb-1">{t('Selected', 'المختارة')}:</p>
+              <div className="flex flex-wrap gap-1">
+                {selected.map(s => (
+                  <span key={s} className="inline-flex items-center gap-0.5 bg-primary/10 text-primary px-1.5 py-0.5 rounded text-[10px]">
+                    {s}
+                    <button onClick={() => toggleComment(s)}><X className="w-2.5 h-2.5" /></button>
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
