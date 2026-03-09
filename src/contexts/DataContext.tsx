@@ -288,6 +288,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const updateSettings = useCallback((s: LabSettings) => setSettings(s), []);
 
+  const startShift = useCallback((type: 'morning' | 'evening') => {
+    const newShift: Shift = { id: uid(), type, startTime: new Date().toISOString(), isActive: true, patientCount: 0 };
+    setCurrentShift(newShift);
+  }, []);
+
+  const endShift = useCallback(() => {
+    if (currentShift) {
+      setCurrentShift(null);
+    }
+  }, [currentShift]);
+
   const exportAllData = useCallback(() => {
     const data = {
       version: 1,
