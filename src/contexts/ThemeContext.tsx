@@ -54,10 +54,19 @@ const fontUrls: Record<AppFont, string> = {
   tajawal: 'https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;600;700;800&display=swap',
 };
 
+const fontWeightMap: Record<FontWeight, string> = {
+  light: '300', normal: '400', medium: '500', semibold: '600', bold: '700',
+};
+const fontSizeMap: Record<FontSize, string> = {
+  sm: '14px', base: '16px', lg: '18px', xl: '20px',
+};
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [isDark, setIsDark] = useState(() => localStorage.getItem('lms_theme') === 'dark');
   const [themeColor, setThemeColorState] = useState<ThemeColor>(() => (localStorage.getItem('lms_theme_color') as ThemeColor) || 'blue');
   const [font, setFontState] = useState<AppFont>(() => (localStorage.getItem('lms_font') as AppFont) || 'inter');
+  const [fontWeight, setFontWeightState] = useState<FontWeight>(() => (localStorage.getItem('lms_font_weight') as FontWeight) || 'normal');
+  const [fontSize, setFontSizeState] = useState<FontSize>(() => (localStorage.getItem('lms_font_size') as FontSize) || 'base');
   const [language, setLanguageState] = useState<AppLanguage>(() => (localStorage.getItem('lms_language') as AppLanguage) || 'en');
   const [currency, setCurrencyState] = useState<AppCurrency>(() => (localStorage.getItem('lms_currency') as AppCurrency) || 'SDG');
   const [currencyRate, setCurrencyRateState] = useState(() => Number(localStorage.getItem('lms_currency_rate')) || 1);
