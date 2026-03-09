@@ -81,9 +81,11 @@ export default function TestRequest() {
       <style>body{font-family:monospace;font-size:12px;width:280px;margin:0 auto;padding:10px}
       .center{text-align:center}.line{border-top:1px dashed #000;margin:8px 0}
       .row{display:flex;justify-content:space-between}.bold{font-weight:bold}
+      .queue-num{font-size:48px;font-weight:900;text-align:center;margin:8px 0;letter-spacing:2px}
       </style></head><body>
       <div class="center"><strong>${settings.labName}</strong><br/>${settings.labAddress || ''}<br/>${settings.labPhone || ''}</div>
       <div class="line"></div>
+      ${visit.queueNumber ? `<div class="queue-num">#${visit.queueNumber}</div><div class="line"></div>` : ''}
       <div>${t('Patient', 'المريض')}: <strong>${patient.name}</strong></div>
       <div>${t('Date', 'التاريخ')}: ${new Date().toLocaleDateString()}</div>
       <div>${t('Doctor', 'الطبيب')}: ${visit.referringDoctor || '-'}</div>

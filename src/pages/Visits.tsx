@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Eye, ClipboardList } from 'lucide-react';
+import { Search, Plus, Eye, ClipboardList, Sun, Moon, Play, Square } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 export default function Visits() {
-  const { patients, visits, addVisit, doctors } = useData();
+  const { patients, visits, addVisit, doctors, currentShift, startShift, endShift } = useData();
   const { t, currency, currencyRate } = useTheme();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
@@ -26,10 +26,21 @@ export default function Visits() {
 
   const handleNewVisit = () => {
     if (!selectedPatient) { toast.error(t('Please select a patient', 'يرجى اختيار مريض')); return; }
+    if (!currentShift) { toast.error(t('Please start a shift first', 'يرجى بدء الوردية أولاً')); return; }
     const visit = addVisit({ patientId: selectedPatient, visitDate: new Date().toISOString(), referringDoctor: doctor, tests: [], totalAmount: 0, paid: false, status: 'pending' });
-    toast.success(t('Visit created', 'تم إنشاء الزيارة'));
+    toast.success(t('Visit created — Patient #', 'تم إنشاء الزيارة — مريض رقم #') + (visit.queueNumber || ''));
     setShowNew(false); setSelectedPatient(''); setDoctor('');
     navigate(`/test-request?visitId=${visit.id}`);
+  };
+
+  const handleStartShift = (type: 'morning' | 'evening') => {
+    startShift(type);
+    toast.success(t(`${type === 'morning' ? 'Morning' : 'Evening'} shift started`, `تم بدء وردية ${type === 'morning' ? 'الصباح' : 'المساء'}`));
+  };
+
+  const handleEndShift = () => {
+    endShift();
+    toast.success(t('Shift ended', 'تم إنهاء الوردية'));
   };
 
   const statusLabel = (s: string) => {
@@ -42,7 +53,31 @@ export default function Visits() {
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="page-header">{t('Visits', 'الزيارات')}</h1>
-        <Button onClick={() => setShowNew(true)} className="gap-2"><Plus className="w-4 h-4" /> {t('New Visit', 'زيارة جديدة')}</Button>
+        <div className="flex items-center gap-2">
+          {!currentShift ? (
+            <>
+              <Button onClick={() => handleStartShift('morning')} variant="outline" className="gap-2 border-warning/50 text-warning hover:bg-warning/10">
+                <Sun className="w-4 h-4" /> {t('Morning Shift', 'وردية صباحية')}
+              </Button>
+              <Button onClick={() => handleStartShift('evening')} variant="outline" className="gap-2 border-primary/50 text-primary hover:bg-primary/10">
+                <Moon className="w-4 h-4" /> {t('Evening Shift', 'وردية مسائية')}
+              </Button>
+            </>
+          ) : (
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-success/10 border border-success/30">
+                <Play className="w-3.5 h-3.5 text-success fill-success" />
+                <span className="text-sm font-medium text-success">
+                  {currentShift.type === 'morning' ? t('Morning', 'صباحية') : t('Evening', 'مسائية')} — {t('Patients', 'المرضى')}: {currentShift.patientCount}
+                </span>
+              </div>
+              <Button onClick={handleEndShift} variant="outline" size="sm" className="gap-1.5 border-destructive/50 text-destructive hover:bg-destructive/10">
+                <Square className="w-3.5 h-3.5" /> {t('End Shift', 'إنهاء الوردية')}
+              </Button>
+            </div>
+          )}
+          <Button onClick={() => setShowNew(true)} className="gap-2"><Plus className="w-4 h-4" /> {t('New Visit', 'زيارة جديدة')}</Button>
+        </div>
       </div>
 
       {showNew && (
@@ -81,6 +116,7 @@ export default function Visits() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/50">
+                <th className="text-start p-3 font-medium text-muted-foreground">#</th>
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Patient', 'المريض')}</th>
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Date', 'التاريخ')}</th>
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Doctor', 'الطبيب')}</th>
@@ -92,9 +128,14 @@ export default function Visits() {
             </thead>
             <tbody>
               {filtered.length === 0 ? (
-                <tr><td colSpan={7} className="p-8 text-center text-muted-foreground">{t('No visits found', 'لا توجد زيارات')}</td></tr>
+                <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">{t('No visits found', 'لا توجد زيارات')}</td></tr>
               ) : filtered.map(v => (
                 <tr key={v.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
+                  <td className="p-3">
+                    {v.queueNumber ? (
+                      <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary font-bold text-sm">{v.queueNumber}</span>
+                    ) : '-'}
+                  </td>
                   <td className="p-3 font-medium text-foreground">{v.patient?.name || t('Unknown', 'غير معروف')}</td>
                   <td className="p-3 text-foreground">{new Date(v.visitDate).toLocaleDateString()}</td>
                   <td className="p-3 text-foreground">{v.referringDoctor || '-'}</td>
