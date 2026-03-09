@@ -66,6 +66,7 @@ const navItems = [
   { title: 'Laboratories', titleAr: 'المختبرات', url: '/laboratories', icon: Building2, gradient: 'bg-gradient-to-br from-slate-500 to-gray-600', glow: 'bg-slate-500/40' },
   { title: 'Inventory', titleAr: 'المخزون', url: '/inventory', icon: Package, gradient: 'bg-gradient-to-br from-lime-500 to-green-600', glow: 'bg-lime-500/40' },
   { title: 'Reports', titleAr: 'التقارير', url: '/reports', icon: FileText, gradient: 'bg-gradient-to-br from-fuchsia-500 to-pink-600', glow: 'bg-fuchsia-500/40' },
+  { title: 'Accounts', titleAr: 'الحسابات', url: '/accounts', icon: Wallet, gradient: 'bg-gradient-to-br from-emerald-600 to-green-700', glow: 'bg-emerald-600/40' },
   { title: 'Statistics', titleAr: 'الإحصائيات', url: '/statistics', icon: BarChart3, gradient: 'bg-gradient-to-br from-sky-500 to-blue-600', glow: 'bg-sky-500/40' },
   { title: 'Users', titleAr: 'المستخدمين', url: '/users', icon: UserCog, gradient: 'bg-gradient-to-br from-indigo-500 to-violet-600', glow: 'bg-indigo-500/40' },
   { title: 'Tools', titleAr: 'الأدوات', url: '/tools', icon: Timer, gradient: 'bg-gradient-to-br from-orange-500 to-red-600', glow: 'bg-orange-500/40' },
