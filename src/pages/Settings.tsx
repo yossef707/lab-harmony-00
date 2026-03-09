@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { useData } from '@/contexts/DataContext';
-import { useTheme, ThemeColor, AppFont, AppLanguage, AppCurrency } from '@/contexts/ThemeContext';
+import { useTheme, ThemeColor, AppFont, AppLanguage, AppCurrency, FontWeight, FontSize } from '@/contexts/ThemeContext';
 import { Save, Upload, Palette, Type, Globe, DollarSign, Check, Download, UploadCloud, Database, AlertTriangle } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
