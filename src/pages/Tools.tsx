@@ -29,11 +29,12 @@ export default function Tools() {
 
   const addESR = () => {
     if (!newSample.trim()) return;
+    const mins = parseInt(newDuration) || 60;
     setEsrTimers(prev => [...prev, {
       id: crypto.randomUUID(),
       sampleNumber: newSample,
       startTime: Date.now(),
-      duration: 60 * 60 * 1000,
+      duration: mins * 60 * 1000,
       isRunning: true,
     }]);
     setNewSample('');
