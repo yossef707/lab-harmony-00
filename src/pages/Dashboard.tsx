@@ -63,6 +63,13 @@ export default function Dashboard() {
     { label: t('Settings', 'الإعدادات'), icon: Settings, path: '/settings' },
   ];
 
+  const getGreeting = () => {
+    const hour = new Date().getHours();
+    if (hour < 12) return t('Good Morning', 'صباح الخير');
+    if (hour < 17) return t('Good Afternoon', 'مساء الخير');
+    return t('Good Evening', 'مساء الخير');
+  };
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between">
@@ -75,8 +82,8 @@ export default function Dashboard() {
             </div>
           )}
           <div>
-            <h1 className="page-header">{t('Dashboard', 'لوحة التحكم')}</h1>
-            <p className="text-muted-foreground text-sm mt-0.5">{t('Welcome back,', 'مرحباً بعودتك،')} <span className="font-semibold text-foreground">{user?.fullName}</span></p>
+            <h1 className="page-header">{getGreeting()}, {user?.fullName} 👋</h1>
+            <p className="text-muted-foreground text-sm mt-0.5">{t('Dashboard', 'لوحة التحكم')} — {new Date().toLocaleDateString(t('en', 'ar') === 'ar' ? 'ar-SA' : 'en', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</p>
           </div>
         </div>
       </div>

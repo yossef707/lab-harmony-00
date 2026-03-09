@@ -7,6 +7,11 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { RequestedTest } from '@/types';
+import histogramWBC from '@/assets/histogram-wbc.png';
+import histogramRBC from '@/assets/histogram-rbc.png';
+import histogramPLT from '@/assets/histogram-plt.png';
+import spermNormal from '@/assets/sperm-normal.png';
+import spermAbnormal from '@/assets/sperm-abnormal.png';
 
 export default function Results() {
   const { visits, patients, tests, updateVisit, settings } = useData();
@@ -182,7 +187,10 @@ export default function Results() {
               </div>
 
               <div className="overflow-x-auto space-y-4">
-                {testGroups.map((group, gi) => (
+                {testGroups.map((group, gi) => {
+                  const isCBC = group.profileName?.toLowerCase().includes('cbc') || group.profileName?.toLowerCase().includes('complete blood');
+                  const isSemen = group.catId === 'cat-11';
+                  return (
                   <div key={group.catId}>
                     {gi > 0 && (
                       <div className="flex items-center gap-3 my-4">
@@ -194,6 +202,34 @@ export default function Results() {
                     {group.profileName && (
                       <div className="bg-primary/10 border border-primary/20 rounded-lg px-4 py-2.5 mb-2">
                         <span className="font-bold text-primary font-heading text-base">{group.profileName}</span>
+                      </div>
+                    )}
+                    {isCBC && (
+                      <div className="grid grid-cols-3 gap-3 mb-3 p-3 bg-muted/30 rounded-lg border border-border/50">
+                        <div className="text-center">
+                          <img src={histogramWBC} alt="WBC Histogram" className="w-full h-24 object-contain rounded" />
+                          <p className="text-xs font-medium text-muted-foreground mt-1">WBC Histogram</p>
+                        </div>
+                        <div className="text-center">
+                          <img src={histogramRBC} alt="RBC Histogram" className="w-full h-24 object-contain rounded" />
+                          <p className="text-xs font-medium text-muted-foreground mt-1">RBC Histogram</p>
+                        </div>
+                        <div className="text-center">
+                          <img src={histogramPLT} alt="PLT Histogram" className="w-full h-24 object-contain rounded" />
+                          <p className="text-xs font-medium text-muted-foreground mt-1">PLT Histogram</p>
+                        </div>
+                      </div>
+                    )}
+                    {isSemen && (
+                      <div className="grid grid-cols-2 gap-3 mb-3 p-3 bg-muted/30 rounded-lg border border-border/50">
+                        <div className="text-center">
+                          <img src={spermNormal} alt="Normal Sperm Morphology" className="w-full h-28 object-contain rounded" />
+                          <p className="text-xs font-medium text-success mt-1">{t('Normal Morphology', 'التشكل الطبيعي')}</p>
+                        </div>
+                        <div className="text-center">
+                          <img src={spermAbnormal} alt="Abnormal Sperm Morphology" className="w-full h-28 object-contain rounded" />
+                          <p className="text-xs font-medium text-destructive mt-1">{t('Abnormal Morphology', 'التشكل غير الطبيعي')}</p>
+                        </div>
                       </div>
                     )}
                     <table className="w-full text-sm">
@@ -241,7 +277,8 @@ export default function Results() {
                       </tbody>
                     </table>
                   </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           ) : (
