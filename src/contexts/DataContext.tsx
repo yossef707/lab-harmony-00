@@ -230,6 +230,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [inventory, setInventory] = useState<InventoryItem[]>(() => loadState('lms_inventory', []));
   const [users, setUsers] = useState<User[]>(() => loadState('lms_users', []));
   const [settings, setSettings] = useState<LabSettings>(() => loadState('lms_settings', defaultSettings));
+  const [currentShift, setCurrentShift] = useState<Shift | null>(() => loadState('lms_current_shift', null));
 
   useEffect(() => { saveState('lms_patients', patients); }, [patients]);
   useEffect(() => { saveState('lms_visits', visits); }, [visits]);
