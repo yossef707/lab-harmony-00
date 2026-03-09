@@ -350,6 +350,142 @@ export default function SettingsPage() {
           </p>
         </div>
       </div>
+
+      {/* License & Activation */}
+      <div className="bg-card rounded-xl border border-border p-6 space-y-5">
+        <h2 className="font-heading font-semibold text-foreground flex items-center gap-2">
+          <Key className="w-5 h-5 text-primary" /> {t('License & Activation', 'الترخيص والتفعيل')}
+        </h2>
+
+        {/* Status Badge */}
+        <div className={`flex items-center gap-3 p-4 rounded-xl border ${isActivated ? 'bg-success/10 border-success/30' : trialExpired ? 'bg-destructive/10 border-destructive/30' : 'bg-warning/10 border-warning/30'}`}>
+          {isActivated ? (
+            <ShieldCheck className="w-6 h-6 text-success shrink-0" />
+          ) : (
+            <Shield className="w-6 h-6 text-warning shrink-0" />
+          )}
+          <div>
+            <p className="font-semibold text-foreground">
+              {isActivated
+                ? t('✅ Licensed — Full Version', '✅ مرخص — النسخة الكاملة')
+                : trialExpired
+                  ? t('❌ Trial Expired', '❌ انتهت الفترة التجريبية')
+                  : t(`⏳ Demo Version — ${trialDaysLeft} days remaining`, `⏳ نسخة تجريبية — ${trialDaysLeft} يوم متبقي`)
+              }
+            </p>
+            {!isActivated && !trialExpired && (
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {t('Enter activation key to unlock full version', 'أدخل مفتاح التفعيل لفتح النسخة الكاملة')}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Trial Progress Bar */}
+        {isTrial && (
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>{t('Trial Period', 'الفترة التجريبية')}</span>
+              <span>{trialDaysLeft} / {7} {t('days', 'أيام')}</span>
+            </div>
+            <div className="w-full h-2.5 bg-muted rounded-full overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${trialDaysLeft <= 2 ? 'bg-destructive' : trialDaysLeft <= 4 ? 'bg-warning' : 'bg-success'}`}
+                style={{ width: `${(trialDaysLeft / 7) * 100}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Device ID */}
+        <div className="space-y-2">
+          <label className="text-sm font-medium flex items-center gap-2">
+            <Monitor className="w-4 h-4" /> {t('Device Code (Machine ID)', 'رمز الجهاز (معرف الجهاز)')}
+          </label>
+          <div className="flex gap-2">
+            <Input
+              value={deviceId}
+              readOnly
+              className="font-mono text-base tracking-wider bg-muted/50"
+            />
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => {
+                navigator.clipboard.writeText(deviceId);
+                toast.success(t('Device code copied!', 'تم نسخ رمز الجهاز!'));
+              }}
+            >
+              <Copy className="w-4 h-4" />
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t('Send this code to the vendor to receive your activation key.', 'أرسل هذا الرمز إلى البائع للحصول على مفتاح التفعيل.')}
+          </p>
+        </div>
+
+        {/* Activation Key Input */}
+        {!isActivated && (
+          <div className="space-y-2">
+            <label className="text-sm font-medium flex items-center gap-2">
+              <Key className="w-4 h-4" /> {t('Activation Key', 'مفتاح التفعيل')}
+            </label>
+            <div className="flex gap-2">
+              <Input
+                value={activationInput}
+                onChange={e => setActivationInput(e.target.value.toUpperCase())}
+                placeholder="ML-XXXX-XXXX-XXXX-XXXX"
+                className="font-mono text-base tracking-wider"
+              />
+              <Button
+                onClick={() => {
+                  if (activate(activationInput)) {
+                    toast.success(t('🎉 App activated successfully!', '🎉 تم تفعيل التطبيق بنجاح!'));
+                    setActivationInput('');
+                  } else {
+                    toast.error(t('❌ Invalid activation key. Please check and try again.', '❌ مفتاح التفعيل غير صالح. يرجى التحقق والمحاولة مرة أخرى.'));
+                  }
+                }}
+                className="gap-1 shrink-0"
+              >
+                <ShieldCheck className="w-4 h-4" /> {t('Activate', 'تفعيل')}
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {/* Admin: Generate Key Tool */}
+        <div className="border-t border-border pt-4 space-y-2">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t('Admin Tool — Key Generator', 'أداة المسؤول — مولد المفاتيح')}</p>
+          <div className="flex gap-2">
+            <Input
+              id="admin-device-input"
+              placeholder={t('Enter client device code...', 'أدخل رمز جهاز العميل...')}
+              className="font-mono text-sm"
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              className="gap-1 shrink-0"
+              onClick={() => {
+                const input = (document.getElementById('admin-device-input') as HTMLInputElement)?.value?.trim();
+                if (!input) {
+                  toast.error(t('Enter a device code first', 'أدخل رمز الجهاز أولاً'));
+                  return;
+                }
+                const key = generateActivationKey(input);
+                navigator.clipboard.writeText(key);
+                toast.success(`${t('Key generated & copied', 'تم إنشاء ونسخ المفتاح')}: ${key}`);
+              }}
+            >
+              <Key className="w-3 h-3" /> {t('Generate Key', 'إنشاء مفتاح')}
+            </Button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t('Paste a client\'s device code to generate their unique activation key.', 'الصق رمز جهاز العميل لإنشاء مفتاح التفعيل الخاص به.')}
+          </p>
+        </div>
+      </div>
     </div>
   );
 }
