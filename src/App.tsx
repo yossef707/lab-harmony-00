@@ -92,6 +92,7 @@ function AppRoutes() {
         <Route path="/inventory" element={<Inventory />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/accounts" element={<Accounts />} />
+        <Route path="/analyzers" element={<Analyzers />} />
         <Route path="/statistics" element={<Statistics />} />
         <Route path="/users" element={<Users />} />
         <Route path="/settings" element={<SettingsPage />} />
