@@ -18,6 +18,7 @@ import {
   LogOut,
   Microscope,
   FileText,
+  Activity,
   LucideIcon,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
