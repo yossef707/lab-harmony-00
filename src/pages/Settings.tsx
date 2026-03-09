@@ -114,6 +114,92 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {/* Customize Login Screen */}
+        <div className="border-t border-border pt-6">
+          <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+            <LogIn className="w-5 h-5 text-primary" /> {t('Customize Login Screen', 'تخصيص شاشة تسجيل الدخول')}
+          </h2>
+          
+          <div className="space-y-5">
+            {/* Welcome Title */}
+            <div className="group">
+              <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-amber-500" />
+                {t('Welcome Title', 'عنوان الترحيب')}
+              </label>
+              <Input
+                value={form.loginWelcomeTitle || ''}
+                onChange={e => setForm(f => ({ ...f, loginWelcomeTitle: e.target.value }))}
+                placeholder={t('e.g., Precision Diagnostics', 'مثال: تشخيصات دقيقة')}
+                className="transition-all focus:ring-2 focus:ring-primary/20"
+              />
+              <p className="text-xs text-muted-foreground mt-1.5">
+                {t('Main heading displayed on the login page branding panel', 'العنوان الرئيسي المعروض في لوحة العلامة التجارية')}
+              </p>
+            </div>
+
+            {/* Welcome Subtitle */}
+            <div className="group">
+              <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                <FileText className="w-4 h-4 text-blue-500" />
+                {t('Welcome Subtitle', 'النص الفرعي للترحيب')}
+              </label>
+              <textarea
+                value={form.loginWelcomeSubtitle || ''}
+                onChange={e => setForm(f => ({ ...f, loginWelcomeSubtitle: e.target.value }))}
+                placeholder={t('e.g., Access the advanced laboratory management system...', 'مثال: الوصول إلى نظام إدارة المختبر المتقدم...')}
+                className="w-full min-h-[80px] px-3 py-2 text-sm rounded-lg border border-input bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none transition-all"
+              />
+              <p className="text-xs text-muted-foreground mt-1.5">
+                {t('Description text below the welcome title', 'النص الوصفي أسفل عنوان الترحيب')}
+              </p>
+            </div>
+
+            {/* Login Tagline */}
+            <div className="group">
+              <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-green-500" />
+                {t('Login Form Tagline', 'شعار نموذج تسجيل الدخول')}
+              </label>
+              <Input
+                value={form.loginTagline || ''}
+                onChange={e => setForm(f => ({ ...f, loginTagline: e.target.value }))}
+                placeholder={t('e.g., Please enter your credentials to access the portal.', 'مثال: يرجى إدخال بيانات الاعتماد للوصول إلى البوابة.')}
+                className="transition-all focus:ring-2 focus:ring-primary/20"
+              />
+              <p className="text-xs text-muted-foreground mt-1.5">
+                {t('Short instruction text above the login form', 'نص التعليمات القصير فوق نموذج تسجيل الدخول')}
+              </p>
+            </div>
+
+            {/* Preview Card */}
+            <div className="mt-4 p-4 rounded-xl bg-gradient-to-br from-primary/5 via-muted/30 to-accent/5 border border-border/50">
+              <p className="text-xs font-medium text-muted-foreground mb-3 uppercase tracking-wider">{t('Preview', 'معاينة')}</p>
+              <div className="bg-card rounded-lg p-4 shadow-sm border border-border/30">
+                <div className="flex items-center gap-3 mb-3">
+                  {form.labLogo ? (
+                    <img src={form.labLogo} alt="Logo" className="w-10 h-10 object-contain rounded-lg" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                      <LogIn className="w-5 h-5 text-primary" />
+                    </div>
+                  )}
+                  <span className="font-semibold text-foreground">{form.labName || 'MedLab Pro'}</span>
+                </div>
+                <h3 className="font-bold text-foreground text-lg">
+                  {form.loginWelcomeTitle || t('Precision Diagnostics', 'تشخيصات دقيقة')}
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1 line-clamp-2">
+                  {form.loginWelcomeSubtitle || t('Access the advanced laboratory management system...', 'الوصول إلى نظام إدارة المختبر المتقدم...')}
+                </p>
+                <p className="text-xs text-muted-foreground/70 mt-2 italic">
+                  {form.loginTagline || t('Please enter your credentials to access the portal.', 'يرجى إدخال بيانات الاعتماد للوصول إلى البوابة.')}
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Theme Color */}
         <div className="border-t border-border pt-6">
           <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
