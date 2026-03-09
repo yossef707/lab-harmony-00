@@ -87,13 +87,21 @@ export default function Tools() {
         <div className="bg-card rounded-xl border border-border p-6">
           <h2 className="font-heading font-semibold text-foreground mb-4">ESR Timer (60 min countdown)</h2>
 
-          <div className="flex gap-2 mb-6">
+          <div className="flex gap-2 mb-6 flex-wrap">
             <Input
               value={newSample}
               onChange={e => setNewSample(e.target.value)}
               placeholder="Sample number..."
               onKeyDown={e => e.key === 'Enter' && addESR()}
-              className="max-w-xs"
+              className="max-w-[180px]"
+            />
+            <Input
+              type="number"
+              value={newDuration}
+              onChange={e => setNewDuration(e.target.value)}
+              placeholder="Minutes"
+              className="max-w-[100px]"
+              min="1"
             />
             <Button onClick={addESR} className="gap-2"><Plus className="w-4 h-4" /> Start</Button>
           </div>
