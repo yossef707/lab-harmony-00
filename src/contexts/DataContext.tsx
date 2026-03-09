@@ -235,6 +235,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [users, setUsers] = useState<User[]>(() => loadState('lms_users', []));
   const [settings, setSettings] = useState<LabSettings>(() => loadState('lms_settings', defaultSettings));
   const [currentShift, setCurrentShift] = useState<Shift | null>(() => loadState('lms_current_shift', null));
+  const [cbcResults, setCbcResults] = useState<CBCResultRecord[]>(() => loadState('lms_cbc_results', []));
 
   useEffect(() => { saveState('lms_patients', patients); }, [patients]);
   useEffect(() => { saveState('lms_visits', visits); }, [visits]);
@@ -246,6 +247,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   useEffect(() => { saveState('lms_users', users); }, [users]);
   useEffect(() => { saveState('lms_settings', settings); }, [settings]);
   useEffect(() => { saveState('lms_current_shift', currentShift); }, [currentShift]);
+  useEffect(() => { saveState('lms_cbc_results', cbcResults); }, [cbcResults]);
 
   const addPatient = useCallback((p: Omit<Patient, 'id' | 'createdAt'>) => {
     const newP: Patient = { ...p, id: uid(), createdAt: new Date().toISOString() };
@@ -266,7 +268,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [currentShift]);
   const updateVisit = useCallback((v: Visit) => setVisits(prev => prev.map(x => x.id === v.id ? v : x)), []);
 
-  const addTest = useCallback((t: Omit<LabTest, 'id'>) => setTests(prev => [...prev, { ...t, id: uid() }]), []);
+  const addTest = useCallback((t: Omit<LabTest, 'id'>) => setTests(prev => {
+    const nextCode = String(
+      Math.max(
+        0,
+        ...prev
+          .map(x => parseInt((x.code || '').trim(), 10))
+          .filter(n => Number.isFinite(n))
+      ) + 1
+    );
+    return [...prev, { ...t, code: t.code || nextCode, id: uid() }];
+  }), []);
   const updateTest = useCallback((t: LabTest) => setTests(prev => prev.map(x => x.id === t.id ? t : x)), []);
   const deleteTest = useCallback((id: string) => setTests(prev => prev.filter(x => x.id !== id)), []);
 
@@ -303,14 +315,28 @@ export function DataProvider({ children }: { children: ReactNode }) {
     }
   }, [currentShift]);
 
+  const addCBCResult = useCallback((r: Omit<CBCResultRecord, 'id' | 'createdAt'>) => {
+    const newRecord: CBCResultRecord = {
+      ...r,
+      id: uid(),
+      createdAt: new Date().toISOString(),
+    };
+    setCbcResults(prev => [newRecord, ...prev]);
+    return newRecord;
+  }, []);
+
+  const deleteCBCResult = useCallback((id: string) => {
+    setCbcResults(prev => prev.filter(r => r.id !== id));
+  }, []);
+
   const exportAllData = useCallback(() => {
     const data = {
       version: 1,
       exportedAt: new Date().toISOString(),
-      patients, visits, tests, categories, doctors, labs, inventory, users, settings,
+      patients, visits, tests, categories, doctors, labs, inventory, users, settings, cbcResults,
     };
     return JSON.stringify(data, null, 2);
-  }, [patients, visits, tests, categories, doctors, labs, inventory, users, settings]);
+  }, [patients, visits, tests, categories, doctors, labs, inventory, users, settings, cbcResults]);
 
   const importAllData = useCallback((json: string): boolean => {
     try {
@@ -325,6 +351,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (data.inventory) setInventory(data.inventory);
       if (data.users) setUsers(data.users);
       if (data.settings) setSettings(data.settings);
+      if (data.cbcResults) setCbcResults(data.cbcResults);
       return true;
     } catch {
       return false;
@@ -333,7 +360,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   return (
     <DataContext.Provider value={{
-      patients, visits, tests, categories, doctors, labs, inventory, users, settings, currentShift,
+      patients, visits, tests, categories, doctors, labs, inventory, users, settings, currentShift, cbcResults,
       addPatient, updatePatient, deletePatient,
       addVisit, updateVisit,
       addTest, updateTest, deleteTest,
@@ -343,6 +370,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addInventoryItem, updateInventoryItem, deleteInventoryItem,
       addUser, updateUser, deleteUser,
       updateSettings, startShift, endShift,
+      addCBCResult, deleteCBCResult,
       exportAllData, importAllData,
     }}>
       {children}
