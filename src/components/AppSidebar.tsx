@@ -59,7 +59,7 @@ export function AppSidebar() {
   const { isDark, toggle, t, language } = useTheme();
 
   const navItems = [
-    { title: t('Dashboard', 'لوحة التحكم'), url: '/', icon: LayoutDashboard },
+    { title: t('Dashboard', 'لوحة التحكم'), url: '/', icon: HeartPulse },
     { title: t('Patients', 'المرضى'), url: '/patients', icon: Users },
     { title: t('Visits', 'الزيارات'), url: '/visits', icon: ClipboardList },
     { title: t('Test Request', 'طلب فحص'), url: '/test-request', icon: FlaskConical },
