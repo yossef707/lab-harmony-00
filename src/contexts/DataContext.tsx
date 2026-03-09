@@ -241,6 +241,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   useEffect(() => { saveState('lms_inventory', inventory); }, [inventory]);
   useEffect(() => { saveState('lms_users', users); }, [users]);
   useEffect(() => { saveState('lms_settings', settings); }, [settings]);
+  useEffect(() => { saveState('lms_current_shift', currentShift); }, [currentShift]);
 
   const addPatient = useCallback((p: Omit<Patient, 'id' | 'createdAt'>) => {
     const newP: Patient = { ...p, id: uid(), createdAt: new Date().toISOString() };
