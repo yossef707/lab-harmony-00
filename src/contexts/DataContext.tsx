@@ -194,6 +194,34 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const updateSettings = useCallback((s: LabSettings) => setSettings(s), []);
 
+  const exportAllData = useCallback(() => {
+    const data = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      patients, visits, tests, categories, doctors, labs, inventory, users, settings,
+    };
+    return JSON.stringify(data, null, 2);
+  }, [patients, visits, tests, categories, doctors, labs, inventory, users, settings]);
+
+  const importAllData = useCallback((json: string): boolean => {
+    try {
+      const data = JSON.parse(json);
+      if (!data.version || !data.exportedAt) return false;
+      if (data.patients) setPatients(data.patients);
+      if (data.visits) setVisits(data.visits);
+      if (data.tests) setTests(data.tests);
+      if (data.categories) setCategories(data.categories);
+      if (data.doctors) setDoctors(data.doctors);
+      if (data.labs) setLabs(data.labs);
+      if (data.inventory) setInventory(data.inventory);
+      if (data.users) setUsers(data.users);
+      if (data.settings) setSettings(data.settings);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
   return (
     <DataContext.Provider value={{
       patients, visits, tests, categories, doctors, labs, inventory, users, settings,
