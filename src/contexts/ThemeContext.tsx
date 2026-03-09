@@ -104,7 +104,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     document.documentElement.style.fontSize = fontSizeMap[fontSize];
     localStorage.setItem('lms_font_size', fontSize);
-  }, [font]);
+  }, [fontSize]);
 
   useEffect(() => {
     document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
