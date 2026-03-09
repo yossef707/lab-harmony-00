@@ -15,7 +15,7 @@ import spermAbnormal from '@/assets/sperm-abnormal.png';
 
 export default function Results() {
   const { visits, patients, tests, updateVisit, settings } = useData();
-  const { t } = useTheme();
+  const { t, font, fontWeight, fontSize, language } = useTheme();
   const [searchParams] = useSearchParams();
   const preVisitId = searchParams.get('visitId');
   const [search, setSearch] = useState('');
