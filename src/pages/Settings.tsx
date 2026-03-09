@@ -11,8 +11,10 @@ export default function SettingsPage() {
   const { settings, updateSettings, exportAllData, importAllData, patients, visits, tests, categories, doctors, labs, inventory, users } = useData();
   const restoreInputRef = useRef<HTMLInputElement>(null);
   const { themeColor, setThemeColor, font, setFont, fontWeight, setFontWeight, fontSize, setFontSize, language, setLanguage, currency, setCurrency, currencyRate, setCurrencyRate, t } = useTheme();
+  const { deviceId, isActivated, isTrial, trialDaysLeft, trialExpired, activate, generateActivationKey } = useLicense();
   const [form, setForm] = useState({ ...settings });
   const [localRate, setLocalRate] = useState(String(currencyRate));
+  const [activationInput, setActivationInput] = useState('');
 
   const themeColors: { value: ThemeColor; label: string; color: string }[] = [
     { value: 'blue', label: 'Blue', color: 'bg-blue-500' },
