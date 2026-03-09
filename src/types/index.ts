@@ -36,6 +36,8 @@ export interface Visit {
   status: 'pending' | 'in_progress' | 'completed';
   queueNumber?: number;
   shiftId?: string;
+  createdBy?: string;
+  createdByName?: string;
 }
 
 export interface Shift {
