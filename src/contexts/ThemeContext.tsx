@@ -14,6 +14,10 @@ interface ThemeContextType {
   setThemeColor: (c: ThemeColor) => void;
   font: AppFont;
   setFont: (f: AppFont) => void;
+  fontWeight: FontWeight;
+  setFontWeight: (w: FontWeight) => void;
+  fontSize: FontSize;
+  setFontSize: (s: FontSize) => void;
   language: AppLanguage;
   setLanguage: (l: AppLanguage) => void;
   currency: AppCurrency;
