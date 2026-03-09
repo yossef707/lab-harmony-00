@@ -35,6 +35,8 @@ interface DataContextType {
   updateUser: (u: User) => void;
   deleteUser: (id: string) => void;
   updateSettings: (s: LabSettings) => void;
+  exportAllData: () => string;
+  importAllData: (json: string) => boolean;
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
