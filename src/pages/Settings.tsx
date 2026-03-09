@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 export default function SettingsPage() {
-  const { settings, updateSettings } = useData();
+  const { settings, updateSettings, exportAllData, importAllData, patients, visits, tests, categories, doctors, labs, inventory, users } = useData();
+  const restoreInputRef = useRef<HTMLInputElement>(null);
   const { themeColor, setThemeColor, font, setFont, language, setLanguage, currency, setCurrency, currencyRate, setCurrencyRate, t } = useTheme();
   const [form, setForm] = useState({ ...settings });
   const [localRate, setLocalRate] = useState(String(currencyRate));
