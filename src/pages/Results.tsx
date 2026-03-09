@@ -7,6 +7,11 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { RequestedTest } from '@/types';
+import histogramWBC from '@/assets/histogram-wbc.png';
+import histogramRBC from '@/assets/histogram-rbc.png';
+import histogramPLT from '@/assets/histogram-plt.png';
+import spermNormal from '@/assets/sperm-normal.png';
+import spermAbnormal from '@/assets/sperm-abnormal.png';
 
 export default function Results() {
   const { visits, patients, tests, updateVisit, settings } = useData();
