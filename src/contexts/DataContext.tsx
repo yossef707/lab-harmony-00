@@ -329,7 +329,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   return (
     <DataContext.Provider value={{
-      patients, visits, tests, categories, doctors, labs, inventory, users, settings,
+      patients, visits, tests, categories, doctors, labs, inventory, users, settings, currentShift,
       addPatient, updatePatient, deletePatient,
       addVisit, updateVisit,
       addTest, updateTest, deleteTest,
@@ -338,7 +338,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addLab, updateLab, deleteLab,
       addInventoryItem, updateInventoryItem, deleteInventoryItem,
       addUser, updateUser, deleteUser,
-      updateSettings,
+      updateSettings, startShift, endShift,
       exportAllData, importAllData,
     }}>
       {children}
