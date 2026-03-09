@@ -34,6 +34,17 @@ export interface Visit {
   totalAmount: number;
   paid: boolean;
   status: 'pending' | 'in_progress' | 'completed';
+  queueNumber?: number;
+  shiftId?: string;
+}
+
+export interface Shift {
+  id: string;
+  type: 'morning' | 'evening';
+  startTime: string;
+  endTime?: string;
+  isActive: boolean;
+  patientCount: number;
 }
 
 export interface TestCategory {

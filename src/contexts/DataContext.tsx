@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { Patient, Visit, LabTest, TestCategory, Doctor, ExternalLab, InventoryItem, LabSettings, User } from '@/types';
+import { Patient, Visit, LabTest, TestCategory, Doctor, ExternalLab, InventoryItem, LabSettings, User, Shift } from '@/types';
 
 interface DataContextType {
   patients: Patient[];
@@ -11,6 +11,7 @@ interface DataContextType {
   inventory: InventoryItem[];
   users: User[];
   settings: LabSettings;
+  currentShift: Shift | null;
   addPatient: (p: Omit<Patient, 'id' | 'createdAt'>) => Patient;
   updatePatient: (p: Patient) => void;
   deletePatient: (id: string) => void;
@@ -35,6 +36,8 @@ interface DataContextType {
   updateUser: (u: User) => void;
   deleteUser: (id: string) => void;
   updateSettings: (s: LabSettings) => void;
+  startShift: (type: 'morning' | 'evening') => void;
+  endShift: () => void;
   exportAllData: () => string;
   importAllData: (json: string) => boolean;
 }
@@ -227,6 +230,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [inventory, setInventory] = useState<InventoryItem[]>(() => loadState('lms_inventory', []));
   const [users, setUsers] = useState<User[]>(() => loadState('lms_users', []));
   const [settings, setSettings] = useState<LabSettings>(() => loadState('lms_settings', defaultSettings));
+  const [currentShift, setCurrentShift] = useState<Shift | null>(() => loadState('lms_current_shift', null));
 
   useEffect(() => { saveState('lms_patients', patients); }, [patients]);
   useEffect(() => { saveState('lms_visits', visits); }, [visits]);
@@ -237,6 +241,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   useEffect(() => { saveState('lms_inventory', inventory); }, [inventory]);
   useEffect(() => { saveState('lms_users', users); }, [users]);
   useEffect(() => { saveState('lms_settings', settings); }, [settings]);
+  useEffect(() => { saveState('lms_current_shift', currentShift); }, [currentShift]);
 
   const addPatient = useCallback((p: Omit<Patient, 'id' | 'createdAt'>) => {
     const newP: Patient = { ...p, id: uid(), createdAt: new Date().toISOString() };
@@ -247,10 +252,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const deletePatient = useCallback((id: string) => setPatients(prev => prev.filter(x => x.id !== id)), []);
 
   const addVisit = useCallback((v: Omit<Visit, 'id'>) => {
-    const newV: Visit = { ...v, id: uid() };
+    const queueNumber = currentShift ? currentShift.patientCount + 1 : undefined;
+    const newV: Visit = { ...v, id: uid(), queueNumber, shiftId: currentShift?.id };
     setVisits(prev => [...prev, newV]);
+    if (currentShift) {
+      setCurrentShift(prev => prev ? { ...prev, patientCount: prev.patientCount + 1 } : null);
+    }
     return newV;
-  }, []);
+  }, [currentShift]);
   const updateVisit = useCallback((v: Visit) => setVisits(prev => prev.map(x => x.id === v.id ? v : x)), []);
 
   const addTest = useCallback((t: Omit<LabTest, 'id'>) => setTests(prev => [...prev, { ...t, id: uid() }]), []);
@@ -278,6 +287,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const deleteUser = useCallback((id: string) => setUsers(prev => prev.filter(x => x.id !== id)), []);
 
   const updateSettings = useCallback((s: LabSettings) => setSettings(s), []);
+
+  const startShift = useCallback((type: 'morning' | 'evening') => {
+    const newShift: Shift = { id: uid(), type, startTime: new Date().toISOString(), isActive: true, patientCount: 0 };
+    setCurrentShift(newShift);
+  }, []);
+
+  const endShift = useCallback(() => {
+    if (currentShift) {
+      setCurrentShift(null);
+    }
+  }, [currentShift]);
 
   const exportAllData = useCallback(() => {
     const data = {
@@ -309,7 +329,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   return (
     <DataContext.Provider value={{
-      patients, visits, tests, categories, doctors, labs, inventory, users, settings,
+      patients, visits, tests, categories, doctors, labs, inventory, users, settings, currentShift,
       addPatient, updatePatient, deletePatient,
       addVisit, updateVisit,
       addTest, updateTest, deleteTest,
@@ -318,7 +338,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addLab, updateLab, deleteLab,
       addInventoryItem, updateInventoryItem, deleteInventoryItem,
       addUser, updateUser, deleteUser,
-      updateSettings,
+      updateSettings, startShift, endShift,
       exportAllData, importAllData,
     }}>
       {children}

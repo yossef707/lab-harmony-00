@@ -17,6 +17,7 @@ import {
   LogOut,
   Microscope,
   FileText,
+  LucideIcon,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
@@ -35,21 +36,40 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar';
 
-function DashboardNavIcon3D() {
+interface NavIcon3DProps {
+  icon: LucideIcon;
+  gradient: string;
+  glow: string;
+}
+
+function NavIcon3D({ icon: Icon, gradient, glow }: NavIcon3DProps) {
   return (
-    <span className="relative grid place-items-center w-8 h-8 rounded-xl bg-gradient-to-br from-primary via-accent to-warning shadow-md ring-1 ring-sidebar-border/60 transform-gpu rotate-[-6deg]">
+    <span className={`relative grid place-items-center w-7 h-7 rounded-lg ${gradient} shadow-md transform-gpu shrink-0`}>
       <span
         aria-hidden
-        className="absolute -inset-2 -z-10 rounded-2xl bg-gradient-to-br from-primary/25 via-accent/20 to-warning/25 blur-md"
+        className={`absolute -inset-1 -z-10 rounded-xl ${glow} blur-sm opacity-50`}
       />
-      <span
-        aria-hidden
-        className="absolute inset-[1px] rounded-[calc(var(--radius)-2px)] bg-sidebar-accent/35 backdrop-blur-sm"
-      />
-      <HeartPulse className="relative w-4 h-4 text-primary-foreground drop-shadow-sm" strokeWidth={2.25} />
+      <Icon className="relative w-3.5 h-3.5 text-white drop-shadow-sm" strokeWidth={2.25} />
     </span>
   );
 }
+
+const navItems = [
+  { title: 'Dashboard', titleAr: 'لوحة التحكم', url: '/', icon: HeartPulse, gradient: 'bg-gradient-to-br from-rose-500 to-pink-600', glow: 'bg-rose-500/40' },
+  { title: 'Patients', titleAr: 'المرضى', url: '/patients', icon: Users, gradient: 'bg-gradient-to-br from-blue-500 to-indigo-600', glow: 'bg-blue-500/40' },
+  { title: 'Visits', titleAr: 'الزيارات', url: '/visits', icon: ClipboardList, gradient: 'bg-gradient-to-br from-emerald-500 to-teal-600', glow: 'bg-emerald-500/40' },
+  { title: 'Test Request', titleAr: 'طلب فحص', url: '/test-request', icon: FlaskConical, gradient: 'bg-gradient-to-br from-violet-500 to-purple-600', glow: 'bg-violet-500/40' },
+  { title: 'Test Management', titleAr: 'إدارة الفحوصات', url: '/test-management', icon: FlaskConical, gradient: 'bg-gradient-to-br from-cyan-500 to-sky-600', glow: 'bg-cyan-500/40' },
+  { title: 'Results History', titleAr: 'سجل النتائج', url: '/results', icon: History, gradient: 'bg-gradient-to-br from-amber-500 to-orange-600', glow: 'bg-amber-500/40' },
+  { title: 'Doctors', titleAr: 'الأطباء', url: '/doctors', icon: Stethoscope, gradient: 'bg-gradient-to-br from-teal-500 to-green-600', glow: 'bg-teal-500/40' },
+  { title: 'Laboratories', titleAr: 'المختبرات', url: '/laboratories', icon: Building2, gradient: 'bg-gradient-to-br from-slate-500 to-gray-600', glow: 'bg-slate-500/40' },
+  { title: 'Inventory', titleAr: 'المخزون', url: '/inventory', icon: Package, gradient: 'bg-gradient-to-br from-lime-500 to-green-600', glow: 'bg-lime-500/40' },
+  { title: 'Reports', titleAr: 'التقارير', url: '/reports', icon: FileText, gradient: 'bg-gradient-to-br from-fuchsia-500 to-pink-600', glow: 'bg-fuchsia-500/40' },
+  { title: 'Statistics', titleAr: 'الإحصائيات', url: '/statistics', icon: BarChart3, gradient: 'bg-gradient-to-br from-sky-500 to-blue-600', glow: 'bg-sky-500/40' },
+  { title: 'Users', titleAr: 'المستخدمين', url: '/users', icon: UserCog, gradient: 'bg-gradient-to-br from-indigo-500 to-violet-600', glow: 'bg-indigo-500/40' },
+  { title: 'Tools', titleAr: 'الأدوات', url: '/tools', icon: Timer, gradient: 'bg-gradient-to-br from-orange-500 to-red-600', glow: 'bg-orange-500/40' },
+  { title: 'Settings', titleAr: 'الإعدادات', url: '/settings', icon: Settings, gradient: 'bg-gradient-to-br from-gray-500 to-zinc-600', glow: 'bg-gray-500/40' },
+];
 
 export function AppSidebar() {
   const { state } = useSidebar();
@@ -57,23 +77,6 @@ export function AppSidebar() {
   const { logout } = useAuth();
   const { settings } = useData();
   const { isDark, toggle, t, language } = useTheme();
-
-  const navItems = [
-    { title: t('Dashboard', 'لوحة التحكم'), url: '/', icon: HeartPulse },
-    { title: t('Patients', 'المرضى'), url: '/patients', icon: Users },
-    { title: t('Visits', 'الزيارات'), url: '/visits', icon: ClipboardList },
-    { title: t('Test Request', 'طلب فحص'), url: '/test-request', icon: FlaskConical },
-    { title: t('Test Management', 'إدارة الفحوصات'), url: '/test-management', icon: FlaskConical },
-    { title: t('Results History', 'سجل النتائج'), url: '/results', icon: History },
-    { title: t('Doctors', 'الأطباء'), url: '/doctors', icon: Stethoscope },
-    { title: t('Laboratories', 'المختبرات'), url: '/laboratories', icon: Building2 },
-    { title: t('Inventory', 'المخزون'), url: '/inventory', icon: Package },
-    { title: t('Reports', 'التقارير'), url: '/reports', icon: FileText },
-    { title: t('Statistics', 'الإحصائيات'), url: '/statistics', icon: BarChart3 },
-    { title: t('Users', 'المستخدمين'), url: '/users', icon: UserCog },
-    { title: t('Tools', 'الأدوات'), url: '/tools', icon: Timer },
-    { title: t('Settings', 'الإعدادات'), url: '/settings', icon: Settings },
-  ];
 
   return (
     <Sidebar collapsible="icon" side={language === 'ar' ? 'right' : 'left'} className="border-r-0">
@@ -112,8 +115,8 @@ export function AppSidebar() {
                       className="flex items-center gap-3 px-3 py-2 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
                       activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary"
                     >
-                      {item.url === '/' ? <DashboardNavIcon3D /> : <item.icon className="w-4 h-4 shrink-0" />}
-                      {!collapsed && <span className="text-sm">{item.title}</span>}
+                      <NavIcon3D icon={item.icon} gradient={item.gradient} glow={item.glow} />
+                      {!collapsed && <span className="text-sm">{t(item.title, item.titleAr)}</span>}
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
