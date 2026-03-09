@@ -1,0 +1,37 @@
+import React from 'react';
+import { Outlet } from 'react-router-dom';
+import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
+import { AppSidebar } from '@/components/AppSidebar';
+import { useAuth } from '@/contexts/AuthContext';
+
+export default function Layout() {
+  const { user } = useAuth();
+
+  return (
+    <SidebarProvider>
+      <div className="min-h-screen flex w-full">
+        <AppSidebar />
+        <div className="flex-1 flex flex-col min-w-0">
+          <header className="h-14 flex items-center justify-between border-b border-border bg-card px-4 no-print">
+            <div className="flex items-center gap-3">
+              <SidebarTrigger />
+            </div>
+            <div className="flex items-center gap-3">
+              {user?.photo ? (
+                <img src={user.photo} alt="" className="w-8 h-8 rounded-full object-cover border-2 border-primary/20" />
+              ) : (
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-sm">
+                  {user?.fullName?.charAt(0) || 'A'}
+                </div>
+              )}
+              <span className="text-sm font-medium text-foreground hidden sm:block">{user?.fullName}</span>
+            </div>
+          </header>
+          <main className="flex-1 p-4 md:p-6 overflow-auto">
+            <Outlet />
+          </main>
+        </div>
+      </div>
+    </SidebarProvider>
+  );
+}

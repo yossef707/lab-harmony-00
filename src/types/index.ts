@@ -1,0 +1,114 @@
+export interface User {
+  id: string;
+  username: string;
+  password: string;
+  fullName: string;
+  role: 'admin' | 'data_entry' | 'printer' | 'financial';
+  photo?: string;
+  permissions: {
+    dataEntry: boolean;
+    printing: boolean;
+    financialReports: boolean;
+    fullAdmin: boolean;
+  };
+}
+
+export interface Patient {
+  id: string;
+  name: string;
+  age: number;
+  gender: 'Male' | 'Female';
+  title?: string;
+  phone?: string;
+  job?: string;
+  createdAt: string;
+}
+
+export interface Visit {
+  id: string;
+  patientId: string;
+  visitDate: string;
+  referringDoctor?: string;
+  referringLab?: string;
+  tests: RequestedTest[];
+  totalAmount: number;
+  paid: boolean;
+  status: 'pending' | 'in_progress' | 'completed';
+}
+
+export interface TestCategory {
+  id: string;
+  name: string;
+  color: string;
+}
+
+export interface LabTest {
+  id: string;
+  name: string;
+  price: number;
+  unit: string;
+  normalRange: string;
+  normalMin?: number;
+  normalMax?: number;
+  categoryId: string;
+  isProfile: boolean;
+  profileTests?: string[];
+  comments?: string[];
+}
+
+export interface RequestedTest {
+  id: string;
+  testId: string;
+  testName: string;
+  price: number;
+  result?: string;
+  numericResult?: number;
+  flag?: 'high' | 'low' | 'normal';
+  unit?: string;
+  normalRange?: string;
+  comment?: string;
+  completedAt?: string;
+}
+
+export interface Doctor {
+  id: string;
+  name: string;
+  specialty?: string;
+  phone?: string;
+  hospital?: string;
+}
+
+export interface ExternalLab {
+  id: string;
+  name: string;
+  address?: string;
+  phone?: string;
+  contactPerson?: string;
+}
+
+export interface InventoryItem {
+  id: string;
+  name: string;
+  category: string;
+  quantity: number;
+  minQuantity: number;
+  unit: string;
+  supplier?: string;
+  lastRestocked?: string;
+}
+
+export interface LabSettings {
+  labName: string;
+  labLogo?: string;
+  labAddress: string;
+  labPhone?: string;
+  doctorSignature?: string;
+  doctorName?: string;
+}
+
+export interface ESRTimer {
+  id: string;
+  sampleNumber: string;
+  startTime: number;
+  duration: number;
+}

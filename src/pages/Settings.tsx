@@ -1,0 +1,96 @@
+import React, { useState } from 'react';
+import { useData } from '@/contexts/DataContext';
+import { Save, Upload } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
+
+export default function SettingsPage() {
+  const { settings, updateSettings } = useData();
+  const [form, setForm] = useState({ ...settings });
+
+  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => setForm(f => ({ ...f, labLogo: ev.target?.result as string }));
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSignatureUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => setForm(f => ({ ...f, doctorSignature: ev.target?.result as string }));
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleSave = () => {
+    updateSettings(form);
+    toast.success('Settings saved');
+  };
+
+  return (
+    <div className="space-y-6 animate-fade-in max-w-2xl mx-auto">
+      <h1 className="page-header">Settings</h1>
+
+      <div className="bg-card rounded-xl border border-border p-6 space-y-6">
+        <div>
+          <h2 className="font-heading font-semibold text-foreground mb-4">Laboratory Information</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="sm:col-span-2">
+              <label className="text-sm font-medium">Laboratory Name</label>
+              <Input value={form.labName} onChange={e => setForm(f => ({ ...f, labName: e.target.value }))} />
+            </div>
+            <div className="sm:col-span-2">
+              <label className="text-sm font-medium">Address</label>
+              <Input value={form.labAddress} onChange={e => setForm(f => ({ ...f, labAddress: e.target.value }))} />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Phone</label>
+              <Input value={form.labPhone || ''} onChange={e => setForm(f => ({ ...f, labPhone: e.target.value }))} />
+            </div>
+            <div>
+              <label className="text-sm font-medium">Doctor Name (for reports)</label>
+              <Input value={form.doctorName || ''} onChange={e => setForm(f => ({ ...f, doctorName: e.target.value }))} />
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-border pt-6">
+          <h2 className="font-heading font-semibold text-foreground mb-4">Branding</h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label className="text-sm font-medium mb-2 block">Laboratory Logo</label>
+              {form.labLogo && (
+                <img src={form.labLogo} alt="Logo" className="w-24 h-24 object-contain rounded-lg border border-border mb-2" />
+              )}
+              <div className="flex items-center gap-2">
+                <label className="btn-medical bg-muted text-foreground cursor-pointer hover:bg-muted/80">
+                  <Upload className="w-4 h-4" /> Upload Logo
+                  <input type="file" accept="image/*" onChange={handleLogoUpload} className="hidden" />
+                </label>
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-2 block">Doctor Signature</label>
+              {form.doctorSignature && (
+                <img src={form.doctorSignature} alt="Signature" className="h-16 object-contain border border-border rounded-lg mb-2" />
+              )}
+              <div className="flex items-center gap-2">
+                <label className="btn-medical bg-muted text-foreground cursor-pointer hover:bg-muted/80">
+                  <Upload className="w-4 h-4" /> Upload Signature
+                  <input type="file" accept="image/*" onChange={handleSignatureUpload} className="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <Button onClick={handleSave} className="gap-2"><Save className="w-4 h-4" /> Save Settings</Button>
+      </div>
+    </div>
+  );
+}
