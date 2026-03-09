@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useTheme, ThemeColor, AppFont, AppLanguage, AppCurrency, FontWeight, FontSize } from '@/contexts/ThemeContext';
-import { Save, Upload, Palette, Type, Globe, DollarSign, Check, Download, UploadCloud, Database, AlertTriangle } from 'lucide-react';
+import { useLicense } from '@/contexts/LicenseContext';
+import { Save, Upload, Palette, Type, Globe, DollarSign, Check, Download, UploadCloud, Database, AlertTriangle, Key, Shield, ShieldCheck, Copy, Monitor } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
