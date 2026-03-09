@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Save, Printer, ArrowUp, ArrowDown, FileText } from 'lucide-react';
+import { Search, Save, Printer, ArrowUp, ArrowDown, FileText, ChevronDown, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
