@@ -2,9 +2,10 @@ import React, { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { Microscope, Lock, User, AlertCircle } from 'lucide-react';
+import { Microscope, Lock, User, AlertCircle, Eye, EyeOff, ArrowRight, ShieldCheck, BadgeCheck } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 
 export default function Login() {
   const { login } = useAuth();
@@ -13,6 +14,8 @@ export default function Login() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [remember, setRemember] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -26,67 +29,158 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-accent/5 p-4">
-      <div className="w-full max-w-md animate-fade-in">
-        <div className="bg-card rounded-2xl shadow-xl border border-border/50 overflow-hidden">
-          <div className="bg-gradient-to-r from-primary to-primary/80 p-8 text-center">
-            {settings.labLogo ? (
-              <img src={settings.labLogo} alt="Lab Logo" className="w-20 h-20 mx-auto mb-3 rounded-full bg-primary-foreground/20 object-cover" />
-            ) : (
-              <div className="w-20 h-20 mx-auto mb-3 rounded-full bg-primary-foreground/20 flex items-center justify-center">
-                <Microscope className="w-10 h-10 text-primary-foreground" />
+    <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-muted/30">
+      {/* Background pattern */}
+      <div className="absolute inset-0 opacity-[0.03]" style={{
+        backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23000' fill-opacity='1'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+      }} />
+      
+      {/* Decorative blobs */}
+      <div className="absolute top-[-20%] right-[-10%] w-[500px] h-[500px] rounded-full bg-primary/5 blur-3xl" />
+      <div className="absolute bottom-[-20%] left-[-10%] w-[500px] h-[500px] rounded-full bg-accent/5 blur-3xl" />
+
+      <div className="w-full max-w-[900px] animate-fade-in relative z-10">
+        <div className="bg-card/70 backdrop-blur-xl rounded-3xl shadow-2xl border border-border/30 overflow-hidden grid grid-cols-1 md:grid-cols-2">
+          
+          {/* Left Panel - Branding */}
+          <div className="relative flex flex-col items-center justify-center p-10 overflow-hidden">
+            {/* Gradient background */}
+            <div className="absolute inset-0 bg-gradient-to-br from-primary/15 via-primary/5 to-accent/10" />
+            <div className="absolute inset-0 backdrop-blur-sm" />
+            
+            {/* Decorative circles */}
+            <div className="absolute top-8 left-8 w-20 h-20 rounded-full border border-primary/10" />
+            <div className="absolute bottom-12 right-6 w-32 h-32 rounded-full border border-primary/10" />
+            <div className="absolute top-1/3 right-10 w-3 h-3 rounded-full bg-primary/20" />
+            <div className="absolute bottom-1/3 left-12 w-2 h-2 rounded-full bg-accent/30" />
+
+            <div className="relative z-10 text-center space-y-6">
+              {/* Logo */}
+              <div className="w-28 h-28 mx-auto rounded-full bg-card shadow-lg border border-border/50 flex items-center justify-center">
+                {settings.labLogo ? (
+                  <img src={settings.labLogo} alt="Lab Logo" className="w-16 h-16 object-contain" />
+                ) : (
+                  <Microscope className="w-14 h-14 text-primary" />
+                )}
               </div>
-            )}
-            <h1 className="text-xl font-heading font-bold text-primary-foreground">
-              {settings.labName || t('Medical Laboratory', 'المختبر الطبي')}
-            </h1>
-            <p className="text-primary-foreground/70 text-sm mt-1">{t('Management System', 'نظام الإدارة')}</p>
+
+              <div>
+                <h2 className="text-2xl font-heading font-extrabold text-foreground tracking-tight">
+                  {t('Precision Diagnostics', 'تشخيصات دقيقة')}
+                </h2>
+                <p className="text-muted-foreground text-sm mt-3 max-w-[280px] mx-auto leading-relaxed">
+                  {t(
+                    `Access the advanced laboratory management system for ${settings.labName || 'MedLab Pro'}. Delivering accuracy in every sample.`,
+                    `الوصول إلى نظام إدارة المختبر المتقدم لـ ${settings.labName || 'MedLab Pro'}. تقديم الدقة في كل عينة.`
+                  )}
+                </p>
+              </div>
+            </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="p-8 space-y-5">
-            {error && (
-              <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                {error}
+          {/* Right Panel - Login Form */}
+          <div className="p-8 md:p-10 flex flex-col justify-center">
+            {/* Header */}
+            <div className="flex items-center gap-3 mb-6">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Microscope className="w-5 h-5 text-primary" />
               </div>
-            )}
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">{t('Username', 'اسم المستخدم')}</label>
-              <div className="relative">
-                <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  value={username}
-                  onChange={e => setUsername(e.target.value)}
-                  placeholder={t('Enter username', 'أدخل اسم المستخدم')}
-                  className="pl-10"
-                  autoFocus
-                />
-              </div>
+              <span className="font-heading font-bold text-lg text-foreground">
+                {settings.labName || t('MedLab Pro', 'مدلاب برو')}
+              </span>
             </div>
 
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">{t('Password', 'كلمة المرور')}</label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  type="password"
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  placeholder={t('Enter password', 'أدخل كلمة المرور')}
-                  className="pl-10"
-                />
-              </div>
-            </div>
-
-            <Button type="submit" className="w-full h-11 text-base font-semibold">
-              {t('Sign In', 'تسجيل الدخول')}
-            </Button>
-
-            <p className="text-center text-xs text-muted-foreground mt-4">
-              {t('Default: admin / admin123', 'افتراضي: admin / admin123')}
+            <h1 className="text-2xl font-heading font-extrabold text-foreground mb-1">
+              {t('Welcome Back', 'مرحباً بعودتك')}
+            </h1>
+            <p className="text-muted-foreground text-sm mb-7">
+              {t('Please enter your credentials to access the portal.', 'يرجى إدخال بيانات الاعتماد للوصول إلى البوابة.')}
             </p>
-          </form>
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              {error && (
+                <div className="flex items-center gap-2 p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-sm">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  {error}
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <label className="text-sm font-semibold text-foreground">{t('Username', 'اسم المستخدم')}</label>
+                <div className="relative">
+                  <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    value={username}
+                    onChange={e => setUsername(e.target.value)}
+                    placeholder={t('Enter your username', 'أدخل اسم المستخدم')}
+                    className="pl-11 h-12 rounded-xl bg-muted/40 border-border/60 focus:bg-card transition-colors"
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-semibold text-foreground">{t('Password', 'كلمة المرور')}</label>
+                  <button type="button" className="text-xs font-semibold text-primary hover:text-primary/80 transition-colors">
+                    {t('Forgot password?', 'نسيت كلمة المرور؟')}
+                  </button>
+                </div>
+                <div className="relative">
+                  <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    placeholder={t('Enter your password', 'أدخل كلمة المرور')}
+                    className="pl-11 pr-11 h-12 rounded-xl bg-muted/40 border-border/60 focus:bg-card transition-colors"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Checkbox
+                  id="remember"
+                  checked={remember}
+                  onCheckedChange={(v) => setRemember(v === true)}
+                  className="rounded"
+                />
+                <label htmlFor="remember" className="text-sm text-muted-foreground cursor-pointer">
+                  {t('Remember this device', 'تذكر هذا الجهاز')}
+                </label>
+              </div>
+
+              <Button type="submit" className="w-full h-12 text-base font-bold rounded-xl gap-2 shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all">
+                {t('Log in to Dashboard', 'تسجيل الدخول')}
+                <ArrowRight className="w-4 h-4" />
+              </Button>
+
+              <p className="text-center text-xs text-muted-foreground pt-1">
+                {t('Default: admin / admin123', 'افتراضي: admin / admin123')}
+              </p>
+            </form>
+
+            {/* Footer badge */}
+            <div className="mt-8 pt-5 border-t border-border/30 flex items-center gap-3">
+              <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4 text-primary" />
+              </div>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {t('ISO 15189 Certified Diagnostic Laboratory System', 'نظام مختبر تشخيصي معتمد ISO 15189')}
+              </p>
+              <div className="flex gap-1.5 ml-auto shrink-0">
+                <BadgeCheck className="w-4 h-4 text-muted-foreground/50" />
+                <ShieldCheck className="w-4 h-4 text-muted-foreground/50" />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
