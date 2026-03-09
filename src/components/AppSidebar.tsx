@@ -19,7 +19,7 @@ export function AppSidebar() {
   const collapsed = state === 'collapsed';
   const { logout, user } = useAuth();
   const { settings } = useData();
-  const { isDark, toggle, t } = useTheme();
+  const { isDark, toggle, t, language } = useTheme();
 
   const navItems = [
     { title: t('Dashboard', 'لوحة التحكم'), url: '/', icon: LayoutDashboard },
@@ -39,7 +39,7 @@ export function AppSidebar() {
   ];
 
   return (
-    <Sidebar collapsible="icon" className="border-r-0">
+    <Sidebar collapsible="icon" side={language === 'ar' ? 'right' : 'left'} className="border-r-0">
       <SidebarContent className="bg-sidebar">
         {/* Logo */}
         <div className="p-4 flex items-center gap-3 border-b border-sidebar-border">
