@@ -23,6 +23,7 @@ import Users from "@/pages/Users";
 import SettingsPage from "@/pages/Settings";
 import Tools from "@/pages/Tools";
 import Reports from "@/pages/Reports";
+import Accounts from "@/pages/Accounts";
 import NotFound from "./pages/NotFound";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Shield, Key, AlertTriangle } from "lucide-react";
