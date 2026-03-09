@@ -8,6 +8,7 @@ import {
   Building2,
   Package,
   BarChart3,
+  Wallet,
   Settings,
   UserCog,
   History,
