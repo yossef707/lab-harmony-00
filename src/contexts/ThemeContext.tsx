@@ -127,6 +127,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       isDark, toggle: () => setIsDark(p => !p),
       themeColor, setThemeColor: (c: ThemeColor) => setThemeColorState(c),
       font, setFont: (f: AppFont) => setFontState(f),
+      fontWeight, setFontWeight: (w: FontWeight) => setFontWeightState(w),
+      fontSize, setFontSize: (s: FontSize) => setFontSizeState(s),
       language, setLanguage: (l: AppLanguage) => setLanguageState(l),
       currency, setCurrency: (c: AppCurrency) => setCurrencyState(c),
       currencyRate, setCurrencyRate: (r: number) => setCurrencyRateState(r),
