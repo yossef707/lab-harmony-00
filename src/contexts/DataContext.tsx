@@ -11,6 +11,7 @@ interface DataContextType {
   inventory: InventoryItem[];
   users: User[];
   settings: LabSettings;
+  currentShift: Shift | null;
   addPatient: (p: Omit<Patient, 'id' | 'createdAt'>) => Patient;
   updatePatient: (p: Patient) => void;
   deletePatient: (id: string) => void;
@@ -35,6 +36,8 @@ interface DataContextType {
   updateUser: (u: User) => void;
   deleteUser: (id: string) => void;
   updateSettings: (s: LabSettings) => void;
+  startShift: (type: 'morning' | 'evening') => void;
+  endShift: () => void;
   exportAllData: () => string;
   importAllData: (json: string) => boolean;
 }
