@@ -252,10 +252,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const deletePatient = useCallback((id: string) => setPatients(prev => prev.filter(x => x.id !== id)), []);
 
   const addVisit = useCallback((v: Omit<Visit, 'id'>) => {
-    const newV: Visit = { ...v, id: uid() };
+    const queueNumber = currentShift ? currentShift.patientCount + 1 : undefined;
+    const newV: Visit = { ...v, id: uid(), queueNumber, shiftId: currentShift?.id };
     setVisits(prev => [...prev, newV]);
+    if (currentShift) {
+      setCurrentShift(prev => prev ? { ...prev, patientCount: prev.patientCount + 1 } : null);
+    }
     return newV;
-  }, []);
+  }, [currentShift]);
   const updateVisit = useCallback((v: Visit) => setVisits(prev => prev.map(x => x.id === v.id ? v : x)), []);
 
   const addTest = useCallback((t: Omit<LabTest, 'id'>) => setTests(prev => [...prev, { ...t, id: uid() }]), []);
