@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useData } from '@/contexts/DataContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { Patient } from '@/types';
 import { Plus, Search, Edit2, Trash2, X, Save } from 'lucide-react';
 import { Input } from '@/components/ui/input';
@@ -8,6 +9,7 @@ import { toast } from 'sonner';
 
 export default function Patients() {
   const { patients, addPatient, updatePatient, deletePatient } = useData();
+  const { t } = useTheme();
   const [search, setSearch] = useState('');
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<Patient | null>(null);
@@ -17,94 +19,62 @@ export default function Patients() {
     p.name.toLowerCase().includes(search.toLowerCase()) || p.phone?.includes(search)
   );
 
-  const resetForm = () => {
-    setForm({ name: '', age: '', gender: 'Male', title: '', phone: '', job: '' });
-    setEditing(null);
-    setShowForm(false);
-  };
+  const resetForm = () => { setForm({ name: '', age: '', gender: 'Male', title: '', phone: '', job: '' }); setEditing(null); setShowForm(false); };
 
   const handleSave = () => {
-    if (!form.name || !form.age || !form.gender) {
-      toast.error('Name, Age, and Gender are required');
-      return;
-    }
-    if (editing) {
-      updatePatient({ ...editing, ...form, age: Number(form.age) });
-      toast.success('Patient updated');
-    } else {
-      addPatient({ ...form, age: Number(form.age) });
-      toast.success('Patient registered');
-    }
+    if (!form.name || !form.age || !form.gender) { toast.error(t('Name, Age, and Gender are required', 'الاسم والعمر والجنس مطلوبة')); return; }
+    if (editing) { updatePatient({ ...editing, ...form, age: Number(form.age) }); toast.success(t('Patient updated', 'تم تحديث المريض')); }
+    else { addPatient({ ...form, age: Number(form.age) }); toast.success(t('Patient registered', 'تم تسجيل المريض')); }
     resetForm();
   };
 
   const handleEdit = (p: Patient) => {
     setForm({ name: p.name, age: String(p.age), gender: p.gender, title: p.title || '', phone: p.phone || '', job: p.job || '' });
-    setEditing(p);
-    setShowForm(true);
+    setEditing(p); setShowForm(true);
   };
 
   const handleDelete = (id: string) => {
-    if (confirm('Delete this patient?')) {
-      deletePatient(id);
-      toast.success('Patient deleted');
-    }
+    if (confirm(t('Delete this patient?', 'حذف هذا المريض؟'))) { deletePatient(id); toast.success(t('Patient deleted', 'تم حذف المريض')); }
   };
 
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <h1 className="page-header">Patients</h1>
+        <h1 className="page-header">{t('Patients', 'المرضى')}</h1>
         <Button onClick={() => { resetForm(); setShowForm(true); }} className="gap-2">
-          <Plus className="w-4 h-4" /> Register Patient
+          <Plus className="w-4 h-4" /> {t('Register Patient', 'تسجيل مريض')}
         </Button>
       </div>
 
       {showForm && (
         <div className="bg-card rounded-xl border border-border p-6 animate-fade-in">
           <div className="flex items-center justify-between mb-4">
-            <h2 className="font-heading font-semibold text-lg">{editing ? 'Edit Patient' : 'New Patient'}</h2>
+            <h2 className="font-heading font-semibold text-lg">{editing ? t('Edit Patient', 'تعديل المريض') : t('New Patient', 'مريض جديد')}</h2>
             <button onClick={resetForm}><X className="w-5 h-5 text-muted-foreground" /></button>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-            <div>
-              <label className="text-sm font-medium text-foreground">Name *</label>
-              <Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Patient name" />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-foreground">Age *</label>
-              <Input type="number" value={form.age} onChange={e => setForm(f => ({ ...f, age: e.target.value }))} placeholder="Age" />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-foreground">Gender *</label>
+            <div><label className="text-sm font-medium text-foreground">{t('Name', 'الاسم')} *</label><Input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder={t('Patient name', 'اسم المريض')} /></div>
+            <div><label className="text-sm font-medium text-foreground">{t('Age', 'العمر')} *</label><Input type="number" value={form.age} onChange={e => setForm(f => ({ ...f, age: e.target.value }))} placeholder={t('Age', 'العمر')} /></div>
+            <div><label className="text-sm font-medium text-foreground">{t('Gender', 'الجنس')} *</label>
               <select value={form.gender} onChange={e => setForm(f => ({ ...f, gender: e.target.value as 'Male' | 'Female' }))} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
-                <option value="Male">Male</option>
-                <option value="Female">Female</option>
+                <option value="Male">{t('Male', 'ذكر')}</option>
+                <option value="Female">{t('Female', 'أنثى')}</option>
               </select>
             </div>
-            <div>
-              <label className="text-sm font-medium text-foreground">Title</label>
-              <Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder="Mr/Mrs/Dr" />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-foreground">Phone</label>
-              <Input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder="Phone number" />
-            </div>
-            <div>
-              <label className="text-sm font-medium text-foreground">Job</label>
-              <Input value={form.job} onChange={e => setForm(f => ({ ...f, job: e.target.value }))} placeholder="Occupation" />
-            </div>
+            <div><label className="text-sm font-medium text-foreground">{t('Title', 'اللقب')}</label><Input value={form.title} onChange={e => setForm(f => ({ ...f, title: e.target.value }))} placeholder={t('Mr/Mrs/Dr', 'سيد/سيدة/دكتور')} /></div>
+            <div><label className="text-sm font-medium text-foreground">{t('Phone', 'الهاتف')}</label><Input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} placeholder={t('Phone number', 'رقم الهاتف')} /></div>
+            <div><label className="text-sm font-medium text-foreground">{t('Job', 'الوظيفة')}</label><Input value={form.job} onChange={e => setForm(f => ({ ...f, job: e.target.value }))} placeholder={t('Occupation', 'المهنة')} /></div>
           </div>
           <div className="flex gap-3 mt-4">
-            <Button onClick={handleSave} className="gap-2"><Save className="w-4 h-4" /> Save</Button>
-            <Button variant="outline" onClick={resetForm}>Cancel</Button>
+            <Button onClick={handleSave} className="gap-2"><Save className="w-4 h-4" /> {t('Save', 'حفظ')}</Button>
+            <Button variant="outline" onClick={resetForm}>{t('Cancel', 'إلغاء')}</Button>
           </div>
         </div>
       )}
 
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search patients..." className="pl-10" />
+        <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search patients...', 'بحث عن مريض...')} className="pl-10" />
       </div>
 
       <div className="bg-card rounded-xl border border-border overflow-hidden">
@@ -112,25 +82,25 @@ export default function Patients() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/50">
-                <th className="text-left p-3 font-medium text-muted-foreground">Name</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Age</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Gender</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Phone</th>
-                <th className="text-left p-3 font-medium text-muted-foreground">Registered</th>
-                <th className="text-right p-3 font-medium text-muted-foreground">Actions</th>
+                <th className="text-start p-3 font-medium text-muted-foreground">{t('Name', 'الاسم')}</th>
+                <th className="text-start p-3 font-medium text-muted-foreground">{t('Age', 'العمر')}</th>
+                <th className="text-start p-3 font-medium text-muted-foreground">{t('Gender', 'الجنس')}</th>
+                <th className="text-start p-3 font-medium text-muted-foreground">{t('Phone', 'الهاتف')}</th>
+                <th className="text-start p-3 font-medium text-muted-foreground">{t('Registered', 'تاريخ التسجيل')}</th>
+                <th className="text-end p-3 font-medium text-muted-foreground">{t('Actions', 'إجراءات')}</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0 ? (
-                <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">No patients found</td></tr>
+                <tr><td colSpan={6} className="p-8 text-center text-muted-foreground">{t('No patients found', 'لا يوجد مرضى')}</td></tr>
               ) : filtered.map(p => (
                 <tr key={p.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
                   <td className="p-3 font-medium text-foreground">{p.title ? `${p.title} ` : ''}{p.name}</td>
                   <td className="p-3 text-foreground">{p.age}</td>
-                  <td className="p-3 text-foreground">{p.gender}</td>
+                  <td className="p-3 text-foreground">{t(p.gender, p.gender === 'Male' ? 'ذكر' : 'أنثى')}</td>
                   <td className="p-3 text-foreground">{p.phone || '-'}</td>
                   <td className="p-3 text-muted-foreground">{new Date(p.createdAt).toLocaleDateString()}</td>
-                  <td className="p-3 text-right">
+                  <td className="p-3 text-end">
                     <div className="flex items-center justify-end gap-2">
                       <button onClick={() => handleEdit(p)} className="p-1.5 rounded-md hover:bg-primary/10 text-primary"><Edit2 className="w-4 h-4" /></button>
                       <button onClick={() => handleDelete(p.id)} className="p-1.5 rounded-md hover:bg-destructive/10 text-destructive"><Trash2 className="w-4 h-4" /></button>
