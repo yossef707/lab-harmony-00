@@ -66,7 +66,7 @@ const defaultCategories: TestCategory[] = [
 
 const defaultTests: LabTest[] = [
   // Hematology - CBC Profile
-  { id: 't-1', name: 'CBC (Complete Blood Count)', price: 15, unit: '', normalRange: '', categoryId: 'cat-1', isProfile: true, profileTests: ['t-2','t-3','t-4','t-5','t-6','t-7','t-8','t-9'], comments: ['Anisocytosis', 'Poikilocytosis', 'Target cells', 'Hypochromia', 'Microcytosis'] },
+  { id: 't-1', name: 'CBC (Complete Blood Count)', price: 15, unit: '', normalRange: '', categoryId: 'cat-1', isProfile: true, profileTests: ['t-2','t-3','t-4','t-5','t-6','t-7','t-8','t-9','t-110','t-111'], comments: ['Anisocytosis', 'Poikilocytosis', 'Target cells', 'Hypochromia', 'Microcytosis', 'Macrocytosis', 'Rouleaux formation', 'Left shift'] },
   { id: 't-2', name: 'WBC', price: 5, unit: '×10³/µL', normalRange: '4.0-11.0', normalMin: 4, normalMax: 11, categoryId: 'cat-1', isProfile: false },
   { id: 't-3', name: 'RBC', price: 5, unit: '×10⁶/µL', normalRange: '4.5-5.5', normalMin: 4.5, normalMax: 5.5, categoryId: 'cat-1', isProfile: false },
   { id: 't-4', name: 'Hemoglobin (Hb)', price: 5, unit: 'g/dL', normalRange: '12.0-17.0', normalMin: 12, normalMax: 17, categoryId: 'cat-1', isProfile: false },
