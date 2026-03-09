@@ -1,13 +1,24 @@
 import React, { useState } from 'react';
 import { useData } from '@/contexts/DataContext';
-import { Save, Upload } from 'lucide-react';
+import { useTheme, ThemeColor } from '@/contexts/ThemeContext';
+import { Save, Upload, Palette } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 export default function SettingsPage() {
   const { settings, updateSettings } = useData();
+  const { themeColor, setThemeColor } = useTheme();
   const [form, setForm] = useState({ ...settings });
+
+  const themeColors: { value: ThemeColor; label: string; color: string }[] = [
+    { value: 'blue', label: 'Blue', color: 'bg-blue-500' },
+    { value: 'green', label: 'Green', color: 'bg-green-500' },
+    { value: 'purple', label: 'Purple', color: 'bg-purple-500' },
+    { value: 'teal', label: 'Teal', color: 'bg-teal-500' },
+    { value: 'rose', label: 'Rose', color: 'bg-rose-500' },
+    { value: 'amber', label: 'Amber', color: 'bg-amber-500' },
+  ];
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -86,6 +97,20 @@ export default function SettingsPage() {
                 </label>
               </div>
             </div>
+          </div>
+        </div>
+
+        <div className="border-t border-border pt-6">
+          <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2"><Palette className="w-5 h-5" /> Theme Color</h2>
+          <div className="flex gap-3 flex-wrap">
+            {themeColors.map(tc => (
+              <button
+                key={tc.value}
+                onClick={() => setThemeColor(tc.value)}
+                className={`w-10 h-10 rounded-full ${tc.color} transition-all ${themeColor === tc.value ? 'ring-2 ring-offset-2 ring-foreground scale-110' : 'opacity-70 hover:opacity-100'}`}
+                title={tc.label}
+              />
+            ))}
           </div>
         </div>
 

@@ -102,6 +102,68 @@
     --sidebar-border: 220 15% 18%;
     --sidebar-ring: 211 65% 55%;
   }
+
+  /* Theme Colors */
+  [data-theme="green"] {
+    --primary: 142 60% 40%;
+    --ring: 142 60% 40%;
+    --sidebar-primary: 142 60% 50%;
+    --sidebar-ring: 142 60% 50%;
+  }
+  .dark[data-theme="green"] {
+    --primary: 142 60% 50%;
+    --ring: 142 60% 50%;
+    --sidebar-primary: 142 60% 50%;
+    --sidebar-ring: 142 60% 50%;
+  }
+  [data-theme="purple"] {
+    --primary: 280 60% 55%;
+    --ring: 280 60% 55%;
+    --sidebar-primary: 280 60% 60%;
+    --sidebar-ring: 280 60% 60%;
+  }
+  .dark[data-theme="purple"] {
+    --primary: 280 60% 60%;
+    --ring: 280 60% 60%;
+    --sidebar-primary: 280 60% 60%;
+    --sidebar-ring: 280 60% 60%;
+  }
+  [data-theme="teal"] {
+    --primary: 168 55% 42%;
+    --ring: 168 55% 42%;
+    --sidebar-primary: 168 55% 50%;
+    --sidebar-ring: 168 55% 50%;
+  }
+  .dark[data-theme="teal"] {
+    --primary: 168 55% 50%;
+    --ring: 168 55% 50%;
+    --sidebar-primary: 168 55% 50%;
+    --sidebar-ring: 168 55% 50%;
+  }
+  [data-theme="rose"] {
+    --primary: 350 65% 52%;
+    --ring: 350 65% 52%;
+    --sidebar-primary: 350 65% 58%;
+    --sidebar-ring: 350 65% 58%;
+  }
+  .dark[data-theme="rose"] {
+    --primary: 350 65% 58%;
+    --ring: 350 65% 58%;
+    --sidebar-primary: 350 65% 58%;
+    --sidebar-ring: 350 65% 58%;
+  }
+  [data-theme="amber"] {
+    --primary: 38 92% 50%;
+    --ring: 38 92% 50%;
+    --sidebar-primary: 38 92% 55%;
+    --sidebar-ring: 38 92% 55%;
+  }
+  .dark[data-theme="amber"] {
+    --primary: 38 92% 55%;
+    --ring: 38 92% 55%;
+    --sidebar-primary: 38 92% 55%;
+    --sidebar-ring: 38 92% 55%;
+  }
 }
 
 @layer base {

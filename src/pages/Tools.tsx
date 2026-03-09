@@ -17,6 +17,7 @@ export default function Tools() {
   // ESR Timer
   const [esrTimers, setEsrTimers] = useState<ESREntry[]>([]);
   const [newSample, setNewSample] = useState('');
+  const [newDuration, setNewDuration] = useState('60');
   const intervalRef = useRef<ReturnType<typeof setInterval>>();
 
   useEffect(() => {
@@ -28,11 +29,12 @@ export default function Tools() {
 
   const addESR = () => {
     if (!newSample.trim()) return;
+    const mins = parseInt(newDuration) || 60;
     setEsrTimers(prev => [...prev, {
       id: crypto.randomUUID(),
       sampleNumber: newSample,
       startTime: Date.now(),
-      duration: 60 * 60 * 1000,
+      duration: mins * 60 * 1000,
       isRunning: true,
     }]);
     setNewSample('');
@@ -83,15 +85,23 @@ export default function Tools() {
 
       {activeTab === 'esr' && (
         <div className="bg-card rounded-xl border border-border p-6">
-          <h2 className="font-heading font-semibold text-foreground mb-4">ESR Timer (60 min countdown)</h2>
+          <h2 className="font-heading font-semibold text-foreground mb-4">ESR Timer (custom countdown)</h2>
 
-          <div className="flex gap-2 mb-6">
+          <div className="flex gap-2 mb-6 flex-wrap">
             <Input
               value={newSample}
               onChange={e => setNewSample(e.target.value)}
               placeholder="Sample number..."
               onKeyDown={e => e.key === 'Enter' && addESR()}
-              className="max-w-xs"
+              className="max-w-[180px]"
+            />
+            <Input
+              type="number"
+              value={newDuration}
+              onChange={e => setNewDuration(e.target.value)}
+              placeholder="Minutes"
+              className="max-w-[100px]"
+              min="1"
             />
             <Button onClick={addESR} className="gap-2"><Plus className="w-4 h-4" /> Start</Button>
           </div>
@@ -99,7 +109,7 @@ export default function Tools() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {esrTimers.map(t => {
               const remaining = getRemaining(t);
-              const pct = ((3600000 - remaining) / 3600000) * 100;
+              const pct = ((t.duration - remaining) / t.duration) * 100;
               const done = remaining <= 0;
 
               return (
