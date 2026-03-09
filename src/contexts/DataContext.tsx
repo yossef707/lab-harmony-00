@@ -45,16 +45,23 @@ const uid = () => crypto.randomUUID();
 
 const defaultCategories: TestCategory[] = [
   { id: 'cat-1', name: 'Hematology', color: '#3b82f6' },
-  { id: 'cat-2', name: 'Biochemistry', color: '#10b981' },
-  { id: 'cat-3', name: 'Microbiology', color: '#f59e0b' },
+  { id: 'cat-2', name: 'Clinical Chemistry', color: '#10b981' },
+  { id: 'cat-3', name: 'Microbiology & Culture', color: '#f59e0b' },
   { id: 'cat-4', name: 'Urinalysis', color: '#8b5cf6' },
-  { id: 'cat-5', name: 'Serology', color: '#ef4444' },
+  { id: 'cat-5', name: 'Serology & Immunology', color: '#ef4444' },
   { id: 'cat-6', name: 'Coagulation', color: '#ec4899' },
-  { id: 'cat-7', name: 'Thyroid', color: '#06b6d4' },
+  { id: 'cat-7', name: 'Thyroid Function', color: '#06b6d4' },
   { id: 'cat-8', name: 'Liver Function', color: '#84cc16' },
   { id: 'cat-9', name: 'Lipid Profile', color: '#f97316' },
   { id: 'cat-10', name: 'Stool Analysis', color: '#6b7280' },
   { id: 'cat-11', name: 'Semen Analysis', color: '#14b8a6' },
+  { id: 'cat-12', name: 'Renal Function', color: '#a855f7' },
+  { id: 'cat-13', name: 'Diabetes & HbA1c', color: '#f43f5e' },
+  { id: 'cat-14', name: 'Hormones', color: '#0ea5e9' },
+  { id: 'cat-15', name: 'Tumor Markers', color: '#dc2626' },
+  { id: 'cat-16', name: 'Electrolytes', color: '#65a30d' },
+  { id: 'cat-17', name: 'Blood Bank', color: '#b91c1c' },
+  { id: 'cat-18', name: 'Parasitology', color: '#ca8a04' },
 ];
 
 const defaultTests: LabTest[] = [
