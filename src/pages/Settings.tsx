@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useData } from '@/contexts/DataContext';
-import { Save, Upload } from 'lucide-react';
+import { useTheme, ThemeColor } from '@/contexts/ThemeContext';
+import { Save, Upload, Palette } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
