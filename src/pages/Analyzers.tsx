@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useMemo } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useData } from '@/contexts/DataContext';
 import { Input } from '@/components/ui/input';
@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { toast } from 'sonner';
-import { Plus, Save, Trash2, Edit2, Upload, FileText, Activity, Server, Wifi, CheckCircle2, AlertTriangle, X } from 'lucide-react';
-import { autoDetectAndParse, CBCResult, CBCParameter } from '@/lib/hl7Parser';
+import { Plus, Save, Trash2, Edit2, Upload, FileText, Activity, Server, Wifi, CheckCircle2, AlertTriangle, X, ChevronDown, ChevronRight } from 'lucide-react';
+import { autoDetectAndParse, CBCResult } from '@/lib/hl7Parser';
 
 interface AnalyzerDevice {
   id: string;
@@ -27,9 +27,16 @@ const PROTOCOLS = [
   { value: 'CSV', label: 'CSV Export', desc: 'Generic file export' },
 ];
 
+function extractQueueNumber(sampleId: string): number | undefined {
+  const m = (sampleId || '').trim().match(/\d+/);
+  if (!m) return undefined;
+  const n = parseInt(m[0], 10);
+  return Number.isFinite(n) ? n : undefined;
+}
+
 export default function Analyzers() {
   const { t } = useTheme();
-  const { tests, visits, updateVisit } = useData();
+  const { tests, visits, patients, updateVisit, currentShift, cbcResults, addCBCResult, deleteCBCResult } = useData();
 
   // Device management
   const [devices, setDevices] = useState<AnalyzerDevice[]>(() => {
@@ -45,6 +52,8 @@ export default function Analyzers() {
   const [detectedProtocol, setDetectedProtocol] = useState('');
   const [selectedVisitId, setSelectedVisitId] = useState('');
   const [rawContent, setRawContent] = useState('');
+  const [selectedDeviceId, setSelectedDeviceId] = useState('');
+  const [expandedCbcId, setExpandedCbcId] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const saveDevices = (d: AnalyzerDevice[]) => { setDevices(d); localStorage.setItem('lab_analyzers', JSON.stringify(d)); };
@@ -84,6 +93,17 @@ export default function Analyzers() {
       setImportResult(result);
       setDetectedProtocol(protocol);
       setRawContent(content);
+
+      // Auto-link to current shift queue number (patient number)
+      const qn = extractQueueNumber(result.sampleId);
+      if (qn !== undefined) {
+        const match = visits.find(v => (
+          (currentShift?.id ? v.shiftId === currentShift.id : true) &&
+          v.queueNumber === qn
+        ));
+        if (match) setSelectedVisitId(match.id);
+      }
+
       if (result.parameters.length === 0) {
         toast.error(t('No CBC parameters found in file', 'لم يتم العثور على نتائج CBC في الملف'));
       } else {
@@ -120,15 +140,45 @@ export default function Analyzers() {
 
     const matched = updatedTests.filter((t, i) => t.result !== visit.tests[i].result).length;
     updateVisit({ ...visit, tests: updatedTests, status: matched > 0 ? 'in_progress' : visit.status });
+
+    const dev = devices.find(d => d.id === selectedDeviceId);
+    const patient = patients.find(p => p.id === visit.patientId);
+    addCBCResult({
+      protocol: detectedProtocol || 'HL7',
+      deviceId: selectedDeviceId || undefined,
+      deviceName: dev?.name,
+      sampleId: importResult.sampleId,
+      queueNumber: visit.queueNumber,
+      shiftId: visit.shiftId,
+      visitId: visit.id,
+      patientId: visit.patientId,
+      patientName: patient?.name,
+      parameters: importResult.parameters.map(p => ({
+        code: p.code,
+        name: p.name,
+        value: p.value,
+        numericValue: p.numericValue,
+        unit: p.unit,
+        flag: p.flag,
+        normalRange: p.normalRange,
+      })),
+      raw: rawContent || undefined,
+    });
+
     toast.success(t(`${matched} results applied to visit`, `تم تطبيق ${matched} نتيجة على الزيارة`));
     setImportResult(null);
     setSelectedVisitId('');
   };
 
-  const pendingVisits = visits.filter(v => v.status !== 'completed' && v.tests.some(t => {
-    const labTest = tests.find(lt => lt.id === t.testId);
-    return labTest?.categoryId === 'cat-1'; // Hematology
-  }));
+  const pendingVisits = useMemo(() => {
+    const base = visits.filter(v => v.status !== 'completed' && v.tests.some(t => {
+      const labTest = tests.find(lt => lt.id === t.testId);
+      return labTest?.categoryId === 'cat-1'; // Hematology
+    }));
+    return currentShift?.id ? base.filter(v => v.shiftId === currentShift.id) : base;
+  }, [visits, tests, currentShift?.id]);
+
+  const devicesForSelect = devices.filter(d => d.isActive);
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -145,10 +195,11 @@ export default function Analyzers() {
       </div>
 
       <Tabs defaultValue="devices" className="space-y-4">
-        <TabsList className="grid w-full grid-cols-3 max-w-md">
+        <TabsList className="grid w-full grid-cols-4 max-w-xl">
           <TabsTrigger value="devices" className="gap-2"><Server className="w-4 h-4" /> {t('Devices', 'الأجهزة')}</TabsTrigger>
           <TabsTrigger value="import" className="gap-2"><Upload className="w-4 h-4" /> {t('Import', 'استيراد')}</TabsTrigger>
           <TabsTrigger value="paste" className="gap-2"><FileText className="w-4 h-4" /> {t('Paste', 'لصق')}</TabsTrigger>
+          <TabsTrigger value="results" className="gap-2"><CheckCircle2 className="w-4 h-4" /> {t('CBC Table', 'جدول CBC')}</TabsTrigger>
         </TabsList>
 
         {/* === DEVICES TAB === */}
@@ -265,6 +316,26 @@ export default function Analyzers() {
           <div className="bg-card rounded-xl border border-border p-6 space-y-4">
             <h3 className="font-semibold text-foreground flex items-center gap-2"><Upload className="w-5 h-5" /> {t('Import HL7/ASTM/CSV File', 'استيراد ملف HL7/ASTM/CSV')}</h3>
             <p className="text-sm text-muted-foreground">{t('Upload a file exported from your hematology analyzer. Supports HL7 v2.x, ASTM E1394, and CSV formats.', 'ارفع ملف مُصدَّر من جهاز التحليل. يدعم HL7 v2.x و ASTM E1394 و CSV.')}</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">{t('Device (optional)', 'الجهاز (اختياري)')}</label>
+                <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
+                  <SelectTrigger><SelectValue placeholder={t('Select device...', 'اختر جهاز...')} /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">{t('Not selected', 'بدون اختيار')}</SelectItem>
+                    {devicesForSelect.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">{t('Shift (auto)', 'الوردية (تلقائي)')}</label>
+                <div className="h-10 rounded-md border border-input bg-background px-3 text-sm flex items-center text-foreground">
+                  {currentShift ? `${currentShift.type === 'morning' ? t('Morning', 'صباحية') : t('Evening', 'مسائية')} — ID: ${currentShift.id}` : t('No active shift', 'لا توجد وردية نشطة')}
+                </div>
+              </div>
+            </div>
+
             <div className="border-2 border-dashed border-border rounded-xl p-8 text-center hover:border-primary/40 transition-colors cursor-pointer" onClick={() => fileRef.current?.click()}>
               <Upload className="w-10 h-10 mx-auto mb-3 text-muted-foreground" />
               <p className="text-sm font-medium text-foreground">{t('Click to upload or drag file', 'اضغط لرفع أو اسحب ملف')}</p>
@@ -273,7 +344,7 @@ export default function Analyzers() {
             </div>
           </div>
 
-          {importResult && <ResultsPreview result={importResult} protocol={detectedProtocol} pendingVisits={pendingVisits} selectedVisitId={selectedVisitId} setSelectedVisitId={setSelectedVisitId} onApply={handleApplyToVisit} onClear={() => setImportResult(null)} t={t} visits={visits} />}
+          {importResult && <ResultsPreview result={importResult} protocol={detectedProtocol} pendingVisits={pendingVisits} selectedVisitId={selectedVisitId} setSelectedVisitId={setSelectedVisitId} onApply={handleApplyToVisit} onClear={() => setImportResult(null)} t={t} />}
         </TabsContent>
 
         {/* === PASTE TAB === */}
@@ -281,6 +352,26 @@ export default function Analyzers() {
           <div className="bg-card rounded-xl border border-border p-6 space-y-4">
             <h3 className="font-semibold text-foreground flex items-center gap-2"><FileText className="w-5 h-5" /> {t('Paste HL7/ASTM Message', 'لصق رسالة HL7/ASTM')}</h3>
             <p className="text-sm text-muted-foreground">{t('Paste raw HL7 or ASTM message content below', 'الصق محتوى رسالة HL7 أو ASTM أدناه')}</p>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">{t('Device (optional)', 'الجهاز (اختياري)')}</label>
+                <Select value={selectedDeviceId} onValueChange={setSelectedDeviceId}>
+                  <SelectTrigger><SelectValue placeholder={t('Select device...', 'اختر جهاز...')} /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">{t('Not selected', 'بدون اختيار')}</SelectItem>
+                    {devicesForSelect.map(d => <SelectItem key={d.id} value={d.id}>{d.name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">{t('Shift (auto)', 'الوردية (تلقائي)')}</label>
+                <div className="h-10 rounded-md border border-input bg-background px-3 text-sm flex items-center text-foreground">
+                  {currentShift ? `${currentShift.type === 'morning' ? t('Morning', 'صباحية') : t('Evening', 'مسائية')} — ID: ${currentShift.id}` : t('No active shift', 'لا توجد وردية نشطة')}
+                </div>
+              </div>
+            </div>
+
             <textarea
               className="w-full h-48 font-mono text-xs bg-muted/50 border border-border rounded-xl p-4 focus:outline-none focus:ring-2 focus:ring-ring resize-y text-foreground"
               placeholder={`MSH|^~\\&|ANALYZER|LAB|LIS|LAB|...\nPID|1||12345||DOE^JOHN||...\nOBR|1|SMP001|...\nOBX|1|NM|WBC^WBC||7.5|10*3/uL|4.0-11.0|N|||F`}
@@ -292,7 +383,107 @@ export default function Analyzers() {
             </Button>
           </div>
 
-          {importResult && <ResultsPreview result={importResult} protocol={detectedProtocol} pendingVisits={pendingVisits} selectedVisitId={selectedVisitId} setSelectedVisitId={setSelectedVisitId} onApply={handleApplyToVisit} onClear={() => setImportResult(null)} t={t} visits={visits} />}
+          {importResult && <ResultsPreview result={importResult} protocol={detectedProtocol} pendingVisits={pendingVisits} selectedVisitId={selectedVisitId} setSelectedVisitId={setSelectedVisitId} onApply={handleApplyToVisit} onClear={() => setImportResult(null)} t={t} />}
+        </TabsContent>
+
+        {/* === CBC RESULTS TABLE TAB === */}
+        <TabsContent value="results" className="space-y-4">
+          <div className="bg-card rounded-xl border border-border p-6">
+            <div className="flex items-center justify-between flex-wrap gap-3 mb-4">
+              <div>
+                <h3 className="font-semibold text-foreground">{t('CBC Results Table', 'جدول نتائج CBC')}</h3>
+                <p className="text-sm text-muted-foreground">{t('Saved analyzer imports linked to shift queue numbers', 'استيراد نتائج الأجهزة وربطها بأرقام الدور في الوردية')}</p>
+              </div>
+            </div>
+
+            {cbcResults.length === 0 ? (
+              <div className="text-center py-10 text-muted-foreground">
+                <FileText className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                <p>{t('No CBC results saved yet', 'لا توجد نتائج CBC محفوظة بعد')}</p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/50">
+                      <th className="text-start p-3 font-medium text-muted-foreground">{t('Date', 'التاريخ')}</th>
+                      <th className="text-start p-3 font-medium text-muted-foreground">{t('Queue #', 'رقم الدور')}</th>
+                      <th className="text-start p-3 font-medium text-muted-foreground">{t('Patient', 'المريض')}</th>
+                      <th className="text-start p-3 font-medium text-muted-foreground">{t('Sample', 'العينة')}</th>
+                      <th className="text-start p-3 font-medium text-muted-foreground">{t('Device', 'الجهاز')}</th>
+                      <th className="text-start p-3 font-medium text-muted-foreground">{t('Protocol', 'البروتوكول')}</th>
+                      <th className="text-start p-3 font-medium text-muted-foreground">{t('Params', 'المعاملات')}</th>
+                      <th className="text-end p-3 font-medium text-muted-foreground">{t('Actions', 'إجراءات')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cbcResults.map(r => {
+                      const isOpen = expandedCbcId === r.id;
+                      return (
+                        <React.Fragment key={r.id}>
+                          <tr className="border-b border-border/50 hover:bg-muted/30">
+                            <td className="p-3">
+                              <button onClick={() => setExpandedCbcId(isOpen ? null : r.id)} className="inline-flex items-center gap-2 text-foreground hover:text-foreground/80">
+                                {isOpen ? <ChevronDown className="w-4 h-4 text-muted-foreground" /> : <ChevronRight className="w-4 h-4 text-muted-foreground" />}
+                                {new Date(r.createdAt).toLocaleString()}
+                              </button>
+                            </td>
+                            <td className="p-3 font-mono">{r.queueNumber ?? '-'}</td>
+                            <td className="p-3">{r.patientName || '-'}</td>
+                            <td className="p-3 font-mono">{r.sampleId || '-'}</td>
+                            <td className="p-3">{r.deviceName || '-'}</td>
+                            <td className="p-3"><span className="text-xs font-medium px-2 py-0.5 rounded-full bg-primary/10 text-primary">{String(r.protocol)}</span></td>
+                            <td className="p-3">{r.parameters.length}</td>
+                            <td className="p-3 text-end">
+                              <button onClick={() => { deleteCBCResult(r.id); toast.success(t('Deleted', 'تم الحذف')); }} className="p-1.5 rounded hover:bg-destructive/10 text-destructive">
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </td>
+                          </tr>
+                          {isOpen && (
+                            <tr className="border-b border-border/50">
+                              <td colSpan={8} className="p-3">
+                                <div className="bg-muted/20 rounded-xl border border-border/40 p-4 overflow-x-auto">
+                                  <table className="w-full text-xs">
+                                    <thead>
+                                      <tr className="border-b border-border">
+                                        <th className="text-start py-2 px-3 font-medium text-muted-foreground">{t('Parameter', 'المعامل')}</th>
+                                        <th className="text-start py-2 px-3 font-medium text-muted-foreground">{t('Code', 'الرمز')}</th>
+                                        <th className="text-start py-2 px-3 font-medium text-muted-foreground">{t('Value', 'القيمة')}</th>
+                                        <th className="text-start py-2 px-3 font-medium text-muted-foreground">{t('Unit', 'الوحدة')}</th>
+                                        <th className="text-start py-2 px-3 font-medium text-muted-foreground">{t('Range', 'المدى')}</th>
+                                        <th className="text-start py-2 px-3 font-medium text-muted-foreground">{t('Flag', 'العلامة')}</th>
+                                      </tr>
+                                    </thead>
+                                    <tbody>
+                                      {r.parameters.map((p, i) => (
+                                        <tr key={i} className="border-b border-border/30">
+                                          <td className="py-2 px-3 font-medium text-foreground">{p.name}</td>
+                                          <td className="py-2 px-3 font-mono text-muted-foreground">{p.code}</td>
+                                          <td className="py-2 px-3 font-semibold text-foreground">{p.value}</td>
+                                          <td className="py-2 px-3 text-muted-foreground">{p.unit}</td>
+                                          <td className="py-2 px-3 text-muted-foreground">{p.normalRange}</td>
+                                          <td className="py-2 px-3">
+                                            {p.flag === 'high' && <span className="text-[11px] font-bold text-red-500 flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> H</span>}
+                                            {p.flag === 'low' && <span className="text-[11px] font-bold text-blue-500 flex items-center gap-1"><AlertTriangle className="w-3 h-3" /> L</span>}
+                                            {p.flag === 'normal' && <span className="text-[11px] text-emerald-500">N</span>}
+                                          </td>
+                                        </tr>
+                                      ))}
+                                    </tbody>
+                                  </table>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
+                        </React.Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
         </TabsContent>
       </Tabs>
     </div>
@@ -300,8 +491,8 @@ export default function Analyzers() {
 }
 
 // Results preview component
-function ResultsPreview({ result, protocol, pendingVisits, selectedVisitId, setSelectedVisitId, onApply, onClear, t, visits }: {
-  result: CBCResult; protocol: string; pendingVisits: any[]; selectedVisitId: string; setSelectedVisitId: (v: string) => void; onApply: () => void; onClear: () => void; t: (en: string, ar: string) => string; visits: any[];
+function ResultsPreview({ result, protocol, pendingVisits, selectedVisitId, setSelectedVisitId, onApply, onClear, t }: {
+  result: CBCResult; protocol: string; pendingVisits: any[]; selectedVisitId: string; setSelectedVisitId: (v: string) => void; onApply: () => void; onClear: () => void; t: (en: string, ar: string) => string;
 }) {
   return (
     <div className="bg-card rounded-xl border border-border p-6 space-y-4 animate-fade-in">
@@ -315,9 +506,10 @@ function ResultsPreview({ result, protocol, pendingVisits, selectedVisitId, setS
       </div>
 
       {result.sampleId && (
-        <div className="flex gap-4 text-sm">
+        <div className="flex gap-4 text-sm flex-wrap">
           <span className="text-muted-foreground">{t('Sample', 'العينة')}: <strong className="text-foreground">{result.sampleId}</strong></span>
           {result.patientName && <span className="text-muted-foreground">{t('Patient', 'المريض')}: <strong className="text-foreground">{result.patientName}</strong></span>}
+          {extractQueueNumber(result.sampleId) !== undefined && <span className="text-muted-foreground">{t('Queue # (from shift)', 'رقم الدور (من الوردية)')}: <strong className="text-foreground">{extractQueueNumber(result.sampleId)}</strong></span>}
         </div>
       )}
 
@@ -363,7 +555,7 @@ function ResultsPreview({ result, protocol, pendingVisits, selectedVisitId, setS
               <SelectContent>
                 {pendingVisits.map(v => (
                   <SelectItem key={v.id} value={v.id}>
-                    {t('Visit', 'زيارة')} #{v.queueNumber || '?'} - {v.visitDate}
+                    {t('Visit', 'زيارة')} #{v.queueNumber || '?'}
                   </SelectItem>
                 ))}
               </SelectContent>

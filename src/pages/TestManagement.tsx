@@ -24,26 +24,56 @@ export default function TestManagement() {
   const currSymbol = currency === 'USD' ? '$' : 'SDG';
   const convertPrice = (amount: number) => currency === 'USD' ? (amount / (currencyRate || 1)).toFixed(2) : amount;
 
-  const [form, setForm] = useState({ name: '', price: '', unit: '', normalRange: '', normalMin: '', normalMax: '', categoryId: categories[0]?.id || '', isProfile: false, profileTests: [] as string[], comments: [] as string[] });
+  const [form, setForm] = useState({ code: '', name: '', price: '', unit: '', normalRange: '', normalMin: '', normalMax: '', categoryId: categories[0]?.id || '', isProfile: false, profileTests: [] as string[], comments: [] as string[] });
   const [catForm, setCatForm] = useState({ name: '', color: '#3b82f6' });
+
+  const q = search.trim().toLowerCase();
+  const matchesSearch = (tt: LabTest) => {
+    if (!q) return true;
+    return tt.name.toLowerCase().includes(q) || (tt.code || '').toLowerCase().includes(q);
+  };
 
   const profileTests = tests.filter(tt => tt.isProfile);
   const singleTests = tests.filter(tt => !tt.isProfile);
-  const filteredProfiles = profileTests.filter(tt => tt.name.toLowerCase().includes(search.toLowerCase()));
-  const filteredSingles = singleTests.filter(tt => tt.name.toLowerCase().includes(search.toLowerCase()));
+  const filteredProfiles = profileTests.filter(matchesSearch);
+  const filteredSingles = singleTests.filter(matchesSearch);
 
-  const resetForm = () => { setForm({ name: '', price: '', unit: '', normalRange: '', normalMin: '', normalMax: '', categoryId: categories[0]?.id || '', isProfile: false, profileTests: [], comments: [] }); setEditing(null); setShowForm(false); setNewComment(''); };
+  const resetForm = () => { setForm({ code: '', name: '', price: '', unit: '', normalRange: '', normalMin: '', normalMax: '', categoryId: categories[0]?.id || '', isProfile: false, profileTests: [], comments: [] }); setEditing(null); setShowForm(false); setNewComment(''); };
 
   const handleSave = () => {
     if (!form.name || !form.price) { toast.error(t('Name and Price are required', 'الاسم والسعر مطلوبان')); return; }
-    const data = { name: form.name, price: Number(form.price), unit: form.unit, normalRange: form.normalRange, normalMin: form.normalMin ? Number(form.normalMin) : undefined, normalMax: form.normalMax ? Number(form.normalMax) : undefined, categoryId: form.categoryId, isProfile: form.isProfile, profileTests: form.profileTests, comments: form.comments };
+    const data = {
+      code: form.code?.trim() || undefined,
+      name: form.name,
+      price: Number(form.price),
+      unit: form.unit,
+      normalRange: form.normalRange,
+      normalMin: form.normalMin ? Number(form.normalMin) : undefined,
+      normalMax: form.normalMax ? Number(form.normalMax) : undefined,
+      categoryId: form.categoryId,
+      isProfile: form.isProfile,
+      profileTests: form.profileTests,
+      comments: form.comments,
+    };
     if (editing) { updateTest({ ...editing, ...data }); toast.success(t('Test updated', 'تم تحديث الفحص')); }
-    else { addTest(data); toast.success(t('Test added', 'تمت إضافة الفحص')); }
+    else { addTest(data as any); toast.success(t('Test added', 'تمت إضافة الفحص')); }
     resetForm();
   };
 
   const handleEdit = (tt: LabTest) => {
-    setForm({ name: tt.name, price: String(tt.price), unit: tt.unit, normalRange: tt.normalRange, normalMin: tt.normalMin !== undefined ? String(tt.normalMin) : '', normalMax: tt.normalMax !== undefined ? String(tt.normalMax) : '', categoryId: tt.categoryId, isProfile: tt.isProfile, profileTests: tt.profileTests || [], comments: tt.comments || [] });
+    setForm({
+      code: tt.code || '',
+      name: tt.name,
+      price: String(tt.price),
+      unit: tt.unit,
+      normalRange: tt.normalRange,
+      normalMin: tt.normalMin !== undefined ? String(tt.normalMin) : '',
+      normalMax: tt.normalMax !== undefined ? String(tt.normalMax) : '',
+      categoryId: tt.categoryId,
+      isProfile: tt.isProfile,
+      profileTests: tt.profileTests || [],
+      comments: tt.comments || [],
+    });
     setEditing(tt); setShowForm(true);
   };
 
@@ -152,7 +182,7 @@ export default function TestManagement() {
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="relative max-w-md flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search profiles...', 'بحث عن باقة...')} className="pl-10" />
+              <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search profiles or code...', 'بحث بالاسم أو الكود...')} className="pl-10" />
             </div>
             <Button onClick={() => { resetForm(); setForm(f => ({ ...f, isProfile: true })); setShowForm(true); }} className="gap-2"><Plus className="w-4 h-4" /> {t('Add Profile', 'إضافة باقة')}</Button>
           </div>
@@ -188,7 +218,7 @@ export default function TestManagement() {
                         {isExpanded ? <ChevronDown className="w-5 h-5 text-primary" /> : <ChevronRight className="w-5 h-5 text-muted-foreground" />}
                         <div className="w-3 h-3 rounded-full" style={{ backgroundColor: cat?.color }}></div>
                         <div>
-                          <span className="font-heading font-semibold text-foreground">{profile.name}</span>
+                          <span className="font-heading font-semibold text-foreground">{profile.code ? `${profile.code} - ${profile.name}` : profile.name}</span>
                           <span className="text-xs text-muted-foreground ml-2">({subTests.length} {t('sub-tests', 'فحوصات فرعية')})</span>
                         </div>
                         <span className="px-2 py-0.5 rounded text-xs font-medium bg-primary/10 text-primary">{cat?.name}</span>
@@ -234,6 +264,7 @@ export default function TestManagement() {
                           <thead>
                             <tr className="bg-muted/50">
                               <th className="text-start p-2.5 ps-6 font-medium text-muted-foreground">{t('Sub-test', 'الفحص الفرعي')}</th>
+                              <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Code', 'الكود')}</th>
                               <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Unit', 'الوحدة')}</th>
                               <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Normal Range', 'المعدل الطبيعي')}</th>
                               <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Min', 'الأدنى')}</th>
@@ -253,6 +284,7 @@ export default function TestManagement() {
                                   {isEditing ? (
                                     <>
                                       <td className="p-2 ps-6"><Input value={ed.name || ''} onChange={e => updateInlineField(st.id, 'name', e.target.value)} className="h-7 text-xs" /></td>
+                                      <td className="p-2"><Input value={(ed.code as string) || ''} onChange={e => updateInlineField(st.id, 'code', e.target.value)} className="h-7 text-xs w-16 font-mono" /></td>
                                       <td className="p-2"><Input value={ed.unit || ''} onChange={e => updateInlineField(st.id, 'unit', e.target.value)} className="h-7 text-xs w-20" /></td>
                                       <td className="p-2"><Input value={ed.normalRange || ''} onChange={e => updateInlineField(st.id, 'normalRange', e.target.value)} className="h-7 text-xs w-24" /></td>
                                       <td className="p-2"><Input type="number" value={ed.normalMin ?? ''} onChange={e => updateInlineField(st.id, 'normalMin', e.target.value ? Number(e.target.value) : undefined)} className="h-7 text-xs w-16" /></td>
@@ -281,7 +313,8 @@ export default function TestManagement() {
                                     </>
                                   ) : (
                                     <>
-                                      <td className="p-2.5 ps-6 font-medium text-foreground">{st.name}</td>
+                                      <td className="p-2.5 ps-6 font-medium text-foreground">{st.code ? `${st.code} - ${st.name}` : st.name}</td>
+                                      <td className="p-2.5 text-muted-foreground font-mono">{st.code || '-'}</td>
                                       <td className="p-2.5 text-muted-foreground">{st.unit || '-'}</td>
                                       <td className="p-2.5 text-muted-foreground">{st.normalRange || '-'}</td>
                                       <td className="p-2.5 text-muted-foreground">{st.normalMin ?? '-'}</td>
@@ -344,7 +377,7 @@ export default function TestManagement() {
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="relative max-w-md flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search tests...', 'بحث عن فحص...')} className="pl-10" />
+              <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search tests or code...', 'بحث بالاسم أو الكود...')} className="pl-10" />
             </div>
             <Button onClick={() => { resetForm(); setShowForm(true); }} className="gap-2"><Plus className="w-4 h-4" /> {t('Add Test', 'إضافة فحص')}</Button>
           </div>
@@ -363,6 +396,7 @@ export default function TestManagement() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border bg-muted/50">
+                    <th className="text-start p-3 font-medium text-muted-foreground">{t('Code', 'الكود')}</th>
                     <th className="text-start p-3 font-medium text-muted-foreground">{t('Test Name', 'اسم الفحص')}</th>
                     <th className="text-start p-3 font-medium text-muted-foreground">{t('Category', 'الفئة')}</th>
                     <th className="text-start p-3 font-medium text-muted-foreground">{t('Price', 'السعر')}</th>
@@ -377,7 +411,8 @@ export default function TestManagement() {
                     const cat = categories.find(c => c.id === tt.categoryId);
                     return (
                       <tr key={tt.id} className="border-b border-border/50 hover:bg-muted/30">
-                        <td className="p-3 font-medium text-foreground">{tt.name}</td>
+                        <td className="p-3 font-mono text-muted-foreground">{tt.code || '-'}</td>
+                        <td className="p-3 font-medium text-foreground">{tt.code ? `${tt.code} - ${tt.name}` : tt.name}</td>
                         <td className="p-3"><span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: cat?.color }}></span>{cat?.name}</span></td>
                         <td className="p-3 text-foreground">{currSymbol} {convertPrice(tt.price)}</td>
                         <td className="p-3 text-foreground">{tt.unit || '-'}</td>
@@ -430,6 +465,10 @@ function TestForm({ form, setForm, editing, newComment, setNewComment, addCommen
         <button onClick={resetForm}><X className="w-5 h-5 text-muted-foreground" /></button>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div>
+          <label className="text-sm font-medium">{t('Code', 'الكود')}</label>
+          <Input value={form.code} onChange={(e: any) => setForm((f: any) => ({ ...f, code: e.target.value }))} placeholder={t('e.g. 1', 'مثال: 1')} className="font-mono" />
+        </div>
         <div><label className="text-sm font-medium">{t('Test Name', 'اسم الفحص')} *</label><Input value={form.name} onChange={(e: any) => setForm((f: any) => ({ ...f, name: e.target.value }))} /></div>
         <div><label className="text-sm font-medium">{t('Price', 'السعر')} *</label><Input type="number" value={form.price} onChange={(e: any) => setForm((f: any) => ({ ...f, price: e.target.value }))} /></div>
         <div><label className="text-sm font-medium">{t('Unit', 'الوحدة')}</label><Input value={form.unit} onChange={(e: any) => setForm((f: any) => ({ ...f, unit: e.target.value }))} /></div>
@@ -452,7 +491,7 @@ function TestForm({ form, setForm, editing, newComment, setNewComment, addCommen
           <label className="text-sm font-medium">{t('Sub-tests (select tests in this profile)', 'الفحوصات الفرعية (اختر الفحوصات في هذه الباقة)')}</label>
           <div className="flex flex-wrap gap-2 mt-2">
             {tests.filter((tt: LabTest) => !tt.isProfile).map((tt: LabTest) => (
-              <button key={tt.id} onClick={() => setForm((f: any) => ({ ...f, profileTests: f.profileTests.includes(tt.id) ? f.profileTests.filter((id: string) => id !== tt.id) : [...f.profileTests, tt.id] }))} className={`px-3 py-1 rounded-lg text-xs font-medium border ${form.profileTests.includes(tt.id) ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted text-muted-foreground border-border'}`}>{tt.name}</button>
+              <button key={tt.id} onClick={() => setForm((f: any) => ({ ...f, profileTests: f.profileTests.includes(tt.id) ? f.profileTests.filter((id: string) => id !== tt.id) : [...f.profileTests, tt.id] }))} className={`px-3 py-1 rounded-lg text-xs font-medium border ${form.profileTests.includes(tt.id) ? 'bg-primary text-primary-foreground border-primary' : 'bg-muted text-muted-foreground border-border'}`}>{tt.code ? `${tt.code} - ${tt.name}` : tt.name}</button>
             ))}
           </div>
         </div>

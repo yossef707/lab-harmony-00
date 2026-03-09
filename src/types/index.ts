@@ -57,6 +57,8 @@ export interface TestCategory {
 
 export interface LabTest {
   id: string;
+  /** POS quick code e.g. "1", "2" */
+  code?: string;
   name: string;
   price: number;
   unit: string;
@@ -127,4 +129,31 @@ export interface ESRTimer {
   sampleNumber: string;
   startTime: number;
   duration: number;
+}
+
+export interface CBCResultParameter {
+  code: string;
+  name: string;
+  value: string;
+  numericValue?: number;
+  unit: string;
+  flag?: 'high' | 'low' | 'normal';
+  normalRange?: string;
+}
+
+export interface CBCResultRecord {
+  id: string;
+  createdAt: string;
+  protocol: 'HL7' | 'ASTM' | 'CSV' | string;
+  deviceId?: string;
+  deviceName?: string;
+  sampleId: string;
+  /** queueNumber from the active shift (POS patient number) */
+  queueNumber?: number;
+  shiftId?: string;
+  visitId?: string;
+  patientId?: string;
+  patientName?: string;
+  parameters: CBCResultParameter[];
+  raw?: string;
 }

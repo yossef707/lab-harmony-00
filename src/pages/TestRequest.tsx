@@ -23,10 +23,22 @@ export default function TestRequest() {
   const currSymbol = currency === 'USD' ? '$' : 'SDG';
   const convertPrice = (amount: number) => currency === 'USD' ? (amount / (currencyRate || 1)).toFixed(2) : amount;
 
+  const getDisplayName = (testId: string, fallback: string) => {
+    const def = tests.find(x => x.id === testId);
+    return def?.code ? `${def.code} - ${fallback}` : fallback;
+  };
+
   const filteredTests = useMemo(() => {
+    const q = testSearch.trim().toLowerCase();
     let tt = tests.filter(t => !t.isProfile || t.profileTests?.length);
     if (activeCategory !== 'all') tt = tt.filter(t => t.categoryId === activeCategory);
-    if (testSearch) tt = tt.filter(t => t.name.toLowerCase().includes(testSearch.toLowerCase()));
+    if (q) {
+      tt = tt.filter(t => {
+        const byName = t.name.toLowerCase().includes(q);
+        const byCode = (t.code || '').toLowerCase() === q || (t.code || '').toLowerCase().startsWith(q);
+        return byName || byCode;
+      });
+    }
     return tt;
   }, [tests, activeCategory, testSearch]);
 
@@ -125,7 +137,7 @@ export default function TestRequest() {
 
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input value={testSearch} onChange={e => setTestSearch(e.target.value)} placeholder={t('Search tests...', 'بحث عن فحص...')} className="pl-10" />
+            <Input value={testSearch} onChange={e => setTestSearch(e.target.value)} placeholder={t('Search tests or code...', 'بحث بالاسم أو الكود...')} className="pl-10" />
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
@@ -134,8 +146,11 @@ export default function TestRequest() {
               const cat = categories.find(c => c.id === tt.categoryId);
               return (
                 <button key={tt.id} onClick={() => addToCart(tt.id)} className={`p-3 rounded-xl border text-start transition-all duration-150 ${inCart ? 'border-primary bg-primary/5 shadow-sm' : 'border-border bg-card hover:border-primary/30 hover:shadow-sm'}`}>
-                  <div className="text-xs font-medium text-primary/60 mb-1" style={{ color: cat?.color }}>{cat?.name}</div>
-                  <div className="text-sm font-medium text-foreground leading-tight">{tt.name}</div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <div className="text-xs font-medium text-primary/60" style={{ color: cat?.color }}>{cat?.name}</div>
+                    {tt.code && <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted text-muted-foreground">{tt.code}</span>}
+                  </div>
+                  <div className="text-sm font-medium text-foreground leading-tight">{tt.code ? `${tt.code} - ${tt.name}` : tt.name}</div>
                   <div className="text-sm font-bold text-primary mt-1">{currSymbol} {convertPrice(tt.price)}</div>
                   {tt.isProfile && <div className="text-xs text-accent mt-0.5">{t('Profile', 'باقة')}</div>}
                 </button>
@@ -156,7 +171,7 @@ export default function TestRequest() {
             <div className="space-y-2 max-h-[400px] overflow-auto">
               {cart.map(item => (
                 <div key={item.id} className={`flex items-center justify-between gap-2 p-2 rounded-lg ${item.price === 0 ? 'bg-muted/30 ps-6' : 'bg-muted/50'}`}>
-                  <span className="text-sm text-foreground truncate">{item.testName}</span>
+                  <span className="text-sm text-foreground truncate">{getDisplayName(item.testId, item.testName)}</span>
                   <div className="flex items-center gap-2 shrink-0">
                     {item.price > 0 && <span className="text-sm font-medium text-foreground">{currSymbol} {convertPrice(item.price)}</span>}
                     <button onClick={() => removeFromCart(item.id)} className="text-destructive hover:bg-destructive/10 p-1 rounded"><X className="w-3.5 h-3.5" /></button>
