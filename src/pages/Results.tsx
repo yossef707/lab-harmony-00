@@ -208,18 +208,18 @@ export default function Results() {
                         </tr>
                       </thead>
                       <tbody>
-                        {group.tests.map(t => {
-                          const testDef = tests.find(tt => tt.id === t.testId);
+                        {group.tests.map(rt => {
+                          const testDef = tests.find(tt => tt.id === rt.testId);
                           if (testDef?.isProfile) return null;
-                          const currentResult = editedResults[t.id] !== undefined ? editedResults[t.id] : (t.result || '');
-                          const flag = currentResult ? getFlag(t.testId, currentResult) : t.flag;
-                          const currentComment = editedComments[t.id] !== undefined ? editedComments[t.id] : (t.comment || '');
+                          const currentResult = editedResults[rt.id] !== undefined ? editedResults[rt.id] : (rt.result || '');
+                          const flag = currentResult ? getFlag(rt.testId, currentResult) : rt.flag;
+                          const currentComment = editedComments[rt.id] !== undefined ? editedComments[rt.id] : (rt.comment || '');
                           return (
-                            <tr key={t.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
-                              <td className="p-2 font-medium text-foreground">{t.testName}</td>
-                              <td className="p-2"><Input value={currentResult} onChange={e => setEditedResults(r => ({ ...r, [t.id]: e.target.value }))} className="h-8 text-sm w-24" placeholder={t('Result', 'النتيجة') as string} /></td>
-                              <td className="p-2 text-muted-foreground">{t.unit}</td>
-                              <td className="p-2 text-muted-foreground">{t.normalRange}</td>
+                            <tr key={rt.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
+                              <td className="p-2 font-medium text-foreground">{rt.testName}</td>
+                              <td className="p-2"><Input value={currentResult} onChange={e => setEditedResults(r => ({ ...r, [rt.id]: e.target.value }))} className="h-8 text-sm w-24" placeholder={t('Result', 'النتيجة')} /></td>
+                              <td className="p-2 text-muted-foreground">{rt.unit}</td>
+                              <td className="p-2 text-muted-foreground">{rt.normalRange}</td>
                               <td className="p-2">
                                 {flag === 'high' && <span className="flex items-center gap-1 text-destructive font-bold"><ArrowUp className="w-4 h-4" /> H</span>}
                                 {flag === 'low' && <span className="flex items-center gap-1 text-destructive font-bold"><ArrowDown className="w-4 h-4" /> L</span>}
@@ -227,12 +227,12 @@ export default function Results() {
                               </td>
                               <td className="p-2">
                                 {testDef?.comments && testDef.comments.length > 0 ? (
-                                  <select value={currentComment} onChange={e => setEditedComments(c => ({ ...c, [t.id]: e.target.value }))} className="h-8 rounded border border-input bg-background px-2 text-xs">
+                                  <select value={currentComment} onChange={e => setEditedComments(c => ({ ...c, [rt.id]: e.target.value }))} className="h-8 rounded border border-input bg-background px-2 text-xs">
                                     <option value="">-</option>
                                     {testDef.comments.map(c => <option key={c} value={c}>{c}</option>)}
                                   </select>
                                 ) : (
-                                  <Input value={currentComment} onChange={e => setEditedComments(c => ({ ...c, [t.id]: e.target.value }))} className="h-8 text-xs w-32" placeholder={t('Comment', 'ملاحظة') as string} />
+                                  <Input value={currentComment} onChange={e => setEditedComments(c => ({ ...c, [rt.id]: e.target.value }))} className="h-8 text-xs w-32" placeholder={t('Comment', 'ملاحظة')} />
                                 )}
                               </td>
                             </tr>
