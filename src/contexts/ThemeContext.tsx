@@ -29,7 +29,9 @@ interface ThemeContextType {
 
 const ThemeContext = createContext<ThemeContextType>({
   isDark: false, toggle: () => {}, themeColor: 'blue', setThemeColor: () => {},
-  font: 'inter', setFont: () => {}, language: 'en', setLanguage: () => {},
+  font: 'inter', setFont: () => {}, fontWeight: 'normal', setFontWeight: () => {},
+  fontSize: 'base', setFontSize: () => {},
+  language: 'en', setLanguage: () => {},
   currency: 'SDG', setCurrency: () => {}, currencyRate: 1, setCurrencyRate: () => {},
   t: (en) => en,
 });
