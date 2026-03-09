@@ -29,7 +29,7 @@ export default function Visits() {
   const handleNewVisit = () => {
     if (!selectedPatient) { toast.error(t('Please select a patient', 'يرجى اختيار مريض')); return; }
     if (!currentShift) { toast.error(t('Please start a shift first', 'يرجى بدء الوردية أولاً')); return; }
-    const visit = addVisit({ patientId: selectedPatient, visitDate: new Date().toISOString(), referringDoctor: doctor, tests: [], totalAmount: 0, paid: false, status: 'pending' });
+    const visit = addVisit({ patientId: selectedPatient, visitDate: new Date().toISOString(), referringDoctor: doctor, tests: [], totalAmount: 0, paid: false, status: 'pending', createdBy: currentUser?.id, createdByName: currentUser?.fullName });
     toast.success(t('Visit created — Patient #', 'تم إنشاء الزيارة — مريض رقم #') + (visit.queueNumber || ''));
     setShowNew(false); setSelectedPatient(''); setDoctor('');
     navigate(`/test-request?visitId=${visit.id}`);
