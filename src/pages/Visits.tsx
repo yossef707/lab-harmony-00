@@ -11,6 +11,7 @@ import { toast } from 'sonner';
 export default function Visits() {
   const { patients, visits, addVisit, doctors, currentShift, startShift, endShift } = useData();
   const { t, currency, currencyRate } = useTheme();
+  const { user: currentUser } = useAuth();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [showNew, setShowNew] = useState(false);
