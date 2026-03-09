@@ -15,7 +15,7 @@ import spermAbnormal from '@/assets/sperm-abnormal.png';
 
 export default function Results() {
   const { visits, patients, tests, updateVisit, settings } = useData();
-  const { t } = useTheme();
+  const { t, font, fontWeight, fontSize, language } = useTheme();
   const [searchParams] = useSearchParams();
   const preVisitId = searchParams.get('visitId');
   const [search, setSearch] = useState('');
@@ -58,6 +58,20 @@ export default function Results() {
 
   const generateReportHTML = () => {
     if (!visit || !patient) return '';
+    // font, fontWeight, fontSize, language already from useTheme()
+    const fontFamilies: Record<string, string> = {
+      inter: "'Inter', sans-serif", cairo: "'Cairo', sans-serif", 'noto-sans': "'Noto Sans', sans-serif",
+      roboto: "'Roboto', sans-serif", poppins: "'Poppins', sans-serif", tajawal: "'Tajawal', sans-serif",
+    };
+    const fontWeightMap: Record<string, string> = { light: '300', normal: '400', medium: '500', semibold: '600', bold: '700' };
+    const fontSizeMap: Record<string, string> = { sm: '13px', base: '14px', lg: '15px', xl: '16px' };
+    const fontUrl = `https://fonts.googleapis.com/css2?family=${font === 'noto-sans' ? 'Noto+Sans' : font.charAt(0).toUpperCase() + font.slice(1)}:wght@300;400;500;600;700;800&display=swap`;
+    const bodyFont = fontFamilies[font] || fontFamilies.inter;
+    const bodyWeight = fontWeightMap[fontWeight] || '400';
+    const bodySize = fontSizeMap[fontSize] || '14px';
+    const isRTL = language === 'ar';
+    const dir = isRTL ? 'rtl' : 'ltr';
+
     const groupedTests: Record<string, RequestedTest[]> = {};
     visit.tests.forEach(t => {
       const test = tests.find(tt => tt.id === t.testId);
@@ -67,26 +81,43 @@ export default function Results() {
     });
 
     return `<html><head><title>Lab Report - ${patient.name}</title>
+    <link href="${fontUrl}" rel="stylesheet">
     <style>
-      body{font-family:'Segoe UI',Arial,sans-serif;max-width:750px;margin:0 auto;padding:20px;color:#1a1a1a}
-      .header{text-align:center;border-bottom:3px solid #1e40af;padding-bottom:15px;margin-bottom:15px}
-      .header h1{color:#1e40af;margin:5px 0;font-size:22px}
-      .patient-info{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:20px;font-size:13px;background:#f0f4ff;padding:12px;border-radius:8px}
+      body{font-family:${bodyFont};font-weight:${bodyWeight};font-size:${bodySize};max-width:750px;margin:0 auto;padding:20px;color:#1a1a1a;direction:${dir}}
+      .header{display:flex;align-items:center;gap:20px;border-bottom:4px solid #1e40af;padding-bottom:18px;margin-bottom:18px;direction:${dir}}
+      .header-logo{flex-shrink:0}
+      .header-logo img{height:70px;width:auto;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1)}
+      .header-info{flex:1;${isRTL ? 'text-align:right' : 'text-align:left'}}
+      .header-info h1{color:#1e40af;margin:0 0 4px 0;font-size:28px;font-weight:800;letter-spacing:-0.5px;font-family:${bodyFont}}
+      .header-info h2{color:#1e40af;margin:0 0 2px 0;font-size:18px;font-weight:700;font-family:${bodyFont}}
+      .header-info .sub{font-size:12px;color:#555;margin:0;line-height:1.6}
+      .patient-info{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:20px;font-size:${bodySize};background:#f0f4ff;padding:12px;border-radius:8px}
       .patient-info span{font-weight:700;color:#1e40af}
-      table{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:13px}
-      th{background:#1e40af;color:white;padding:10px 8px;text-align:left}
-      td{padding:7px 8px;border-bottom:1px solid #e5e7eb}
-      .profile-header{background:linear-gradient(135deg,#dbeafe,#eff6ff);font-weight:800;padding:10px 8px;font-size:14px;color:#1e40af;border-top:3px solid #3b82f6}
+      table{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:${bodySize}}
+      th{background:#1e40af;color:white;padding:10px 8px;text-align:${isRTL ? 'right' : 'left'};font-weight:600}
+      td{padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:${isRTL ? 'right' : 'left'}}
+      .profile-header{background:linear-gradient(135deg,#dbeafe,#eff6ff);font-weight:800;padding:10px 8px;font-size:calc(${bodySize} + 2px);color:#1e40af;border-top:3px solid #3b82f6}
       .separator{height:4px;background:linear-gradient(90deg,#3b82f6,#60a5fa,#93c5fd,transparent);margin:12px 0;border-radius:2px}
       .high{color:#dc2626;font-weight:bold}.low{color:#dc2626;font-weight:bold}.normal{color:#16a34a}
-      .signature{margin-top:40px;text-align:right;padding-right:40px}
+      .signature{margin-top:40px;text-align:${isRTL ? 'left' : 'right'};${isRTL ? 'padding-left:40px' : 'padding-right:40px'}}
       .footer{text-align:center;margin-top:20px;font-size:11px;color:#666;border-top:2px solid #e5e7eb;padding-top:10px}
       @media print{body{margin:0;padding:10px}}
     </style></head><body>
     <div class="header">
-      ${settings.labLogo ? `<img src="${settings.labLogo}" style="height:55px;margin-bottom:5px" />` : ''}
-      <h1>${settings.labName}</h1>
-      <div style="font-size:12px;color:#666">${settings.labAddress || ''} ${settings.labPhone ? '| ' + settings.labPhone : ''}</div>
+      ${isRTL ? `<div class="header-info">
+        <h1>${settings.labName}</h1>
+        
+        <p class="sub">${settings.labAddress || ''}</p>
+        ${settings.labPhone ? `<p class="sub">📞 ${settings.labPhone}</p>` : ''}
+      </div>
+      ${settings.labLogo ? `<div class="header-logo"><img src="${settings.labLogo}" /></div>` : ''}` :
+      `${settings.labLogo ? `<div class="header-logo"><img src="${settings.labLogo}" /></div>` : ''}
+      <div class="header-info">
+        <h1>${settings.labName}</h1>
+        
+        <p class="sub">${settings.labAddress || ''}</p>
+        ${settings.labPhone ? `<p class="sub">📞 ${settings.labPhone}</p>` : ''}
+      </div>`}
     </div>
     <div class="patient-info">
       <div><span>${t('Patient', 'المريض')}:</span> ${patient.name}</div>
@@ -105,7 +136,7 @@ export default function Results() {
           const flagClass = t.flag === 'high' ? 'high' : t.flag === 'low' ? 'low' : 'normal';
           const arrow = t.flag === 'high' ? '↑' : t.flag === 'low' ? '↓' : '';
           return `<tr><td>${t.testName}</td><td class="${flagClass}">${t.result || '-'} ${arrow}</td><td>${t.unit || ''}</td><td>${t.normalRange || ''}</td><td class="${flagClass}">${t.flag === 'high' ? 'H ↑' : t.flag === 'low' ? 'L ↓' : t.flag === 'normal' ? 'Normal' : ''}</td></tr>
-          ${t.comment ? `<tr><td colspan="5" style="font-style:italic;color:#666;padding-left:20px;font-size:12px">💬 ${t.comment}</td></tr>` : ''}`;
+          ${t.comment ? `<tr><td colspan="5" style="font-style:italic;color:#666;padding-${isRTL ? 'right' : 'left'}:20px;font-size:12px">💬 ${t.comment}</td></tr>` : ''}`;
         }).join('')}
       </table>`;
     }).join('')}
