@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useData } from '@/contexts/DataContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
 import { Search, Plus, Eye, ClipboardList, Sun, Moon, Play, Square } from 'lucide-react';
@@ -10,6 +11,7 @@ import { toast } from 'sonner';
 export default function Visits() {
   const { patients, visits, addVisit, doctors, currentShift, startShift, endShift } = useData();
   const { t, currency, currencyRate } = useTheme();
+  const { user: currentUser } = useAuth();
   const navigate = useNavigate();
   const [search, setSearch] = useState('');
   const [showNew, setShowNew] = useState(false);
@@ -27,7 +29,7 @@ export default function Visits() {
   const handleNewVisit = () => {
     if (!selectedPatient) { toast.error(t('Please select a patient', 'يرجى اختيار مريض')); return; }
     if (!currentShift) { toast.error(t('Please start a shift first', 'يرجى بدء الوردية أولاً')); return; }
-    const visit = addVisit({ patientId: selectedPatient, visitDate: new Date().toISOString(), referringDoctor: doctor, tests: [], totalAmount: 0, paid: false, status: 'pending' });
+    const visit = addVisit({ patientId: selectedPatient, visitDate: new Date().toISOString(), referringDoctor: doctor, tests: [], totalAmount: 0, paid: false, status: 'pending', createdBy: currentUser?.id, createdByName: currentUser?.fullName });
     toast.success(t('Visit created — Patient #', 'تم إنشاء الزيارة — مريض رقم #') + (visit.queueNumber || ''));
     setShowNew(false); setSelectedPatient(''); setDoctor('');
     navigate(`/test-request?visitId=${visit.id}`);

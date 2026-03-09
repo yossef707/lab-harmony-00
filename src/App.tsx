@@ -23,6 +23,7 @@ import Users from "@/pages/Users";
 import SettingsPage from "@/pages/Settings";
 import Tools from "@/pages/Tools";
 import Reports from "@/pages/Reports";
+import Accounts from "@/pages/Accounts";
 import NotFound from "./pages/NotFound";
 import { useTheme } from "@/contexts/ThemeContext";
 import { Shield, Key, AlertTriangle } from "lucide-react";
@@ -89,6 +90,7 @@ function AppRoutes() {
         <Route path="/laboratories" element={<Laboratories />} />
         <Route path="/inventory" element={<Inventory />} />
         <Route path="/reports" element={<Reports />} />
+        <Route path="/accounts" element={<Accounts />} />
         <Route path="/statistics" element={<Statistics />} />
         <Route path="/users" element={<Users />} />
         <Route path="/settings" element={<SettingsPage />} />
