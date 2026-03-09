@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
-import { Patient, Visit, LabTest, TestCategory, Doctor, ExternalLab, InventoryItem, LabSettings, User, Shift } from '@/types';
+import { Patient, Visit, LabTest, TestCategory, Doctor, ExternalLab, InventoryItem, LabSettings, User, Shift, CBCResultRecord } from '@/types';
 
 interface DataContextType {
   patients: Patient[];
@@ -12,6 +12,7 @@ interface DataContextType {
   users: User[];
   settings: LabSettings;
   currentShift: Shift | null;
+  cbcResults: CBCResultRecord[];
   addPatient: (p: Omit<Patient, 'id' | 'createdAt'>) => Patient;
   updatePatient: (p: Patient) => void;
   deletePatient: (id: string) => void;
@@ -38,9 +39,12 @@ interface DataContextType {
   updateSettings: (s: LabSettings) => void;
   startShift: (type: 'morning' | 'evening') => void;
   endShift: () => void;
+  addCBCResult: (r: Omit<CBCResultRecord, 'id' | 'createdAt'>) => CBCResultRecord;
+  deleteCBCResult: (id: string) => void;
   exportAllData: () => string;
   importAllData: (json: string) => boolean;
 }
+
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
