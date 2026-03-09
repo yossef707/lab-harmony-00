@@ -19,7 +19,7 @@ export default function Layout() {
         <AppSidebar />
         <div className="flex-1 flex flex-col min-w-0">
           {/* Trial Banner */}
-          {isTrial && !isActivated && (
+          {isTrial && !isActivated && user?.role !== 'admin' && user?.role !== 'vendor' && (
             <div
               className={`flex items-center justify-center gap-2 px-4 py-1.5 text-xs font-semibold no-print cursor-pointer ${trialDaysLeft <= 2 ? 'bg-destructive/15 text-destructive' : 'bg-warning/15 text-warning'}`}
               onClick={() => navigate('/settings')}

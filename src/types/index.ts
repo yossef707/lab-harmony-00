@@ -3,7 +3,7 @@ export interface User {
   username: string;
   password: string;
   fullName: string;
-  role: 'admin' | 'data_entry' | 'printer' | 'financial';
+  role: 'admin' | 'vendor' | 'data_entry' | 'printer' | 'financial';
   photo?: string;
   permissions: {
     dataEntry: boolean;
