@@ -4,6 +4,8 @@ export type ThemeColor = 'blue' | 'green' | 'purple' | 'teal' | 'rose' | 'amber'
 export type AppFont = 'inter' | 'cairo' | 'noto-sans' | 'roboto' | 'poppins' | 'tajawal';
 export type AppLanguage = 'en' | 'ar';
 export type AppCurrency = 'SDG' | 'USD';
+export type FontWeight = 'light' | 'normal' | 'medium' | 'semibold' | 'bold';
+export type FontSize = 'sm' | 'base' | 'lg' | 'xl';
 
 interface ThemeContextType {
   isDark: boolean;
