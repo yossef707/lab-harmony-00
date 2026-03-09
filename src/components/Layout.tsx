@@ -3,9 +3,11 @@ import { Outlet } from 'react-router-dom';
 import { SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 
 export default function Layout() {
   const { user } = useAuth();
+  const { t } = useTheme();
 
   return (
     <SidebarProvider>
@@ -26,7 +28,7 @@ export default function Layout() {
               )}
               <div className="hidden sm:block">
                 <p className="text-sm font-semibold text-foreground leading-tight">{user?.fullName}</p>
-                <p className="text-xs text-muted-foreground leading-tight">{user?.role || 'User'}</p>
+                <p className="text-xs text-muted-foreground leading-tight">{user?.role || t('User', 'مستخدم')}</p>
               </div>
             </div>
           </header>

@@ -14,29 +14,29 @@ import {
   SidebarFooter, useSidebar,
 } from '@/components/ui/sidebar';
 
-const navItems = [
-  { title: 'Dashboard', url: '/', icon: LayoutDashboard },
-  { title: 'Patients', url: '/patients', icon: Users },
-  { title: 'Visits', url: '/visits', icon: ClipboardList },
-  { title: 'Test Request', url: '/test-request', icon: FlaskConical },
-  { title: 'Test Management', url: '/test-management', icon: FlaskConical },
-  { title: 'Results History', url: '/results', icon: History },
-  { title: 'Doctors', url: '/doctors', icon: Stethoscope },
-  { title: 'Laboratories', url: '/laboratories', icon: Building2 },
-  { title: 'Inventory', url: '/inventory', icon: Package },
-  { title: 'Reports', url: '/reports', icon: FileText },
-  { title: 'Statistics', url: '/statistics', icon: BarChart3 },
-  { title: 'Users', url: '/users', icon: UserCog },
-  { title: 'Tools', url: '/tools', icon: Timer },
-  { title: 'Settings', url: '/settings', icon: Settings },
-];
-
 export function AppSidebar() {
   const { state } = useSidebar();
   const collapsed = state === 'collapsed';
   const { logout, user } = useAuth();
   const { settings } = useData();
-  const { isDark, toggle } = useTheme();
+  const { isDark, toggle, t } = useTheme();
+
+  const navItems = [
+    { title: t('Dashboard', 'لوحة التحكم'), url: '/', icon: LayoutDashboard },
+    { title: t('Patients', 'المرضى'), url: '/patients', icon: Users },
+    { title: t('Visits', 'الزيارات'), url: '/visits', icon: ClipboardList },
+    { title: t('Test Request', 'طلب فحص'), url: '/test-request', icon: FlaskConical },
+    { title: t('Test Management', 'إدارة الفحوصات'), url: '/test-management', icon: FlaskConical },
+    { title: t('Results History', 'سجل النتائج'), url: '/results', icon: History },
+    { title: t('Doctors', 'الأطباء'), url: '/doctors', icon: Stethoscope },
+    { title: t('Laboratories', 'المختبرات'), url: '/laboratories', icon: Building2 },
+    { title: t('Inventory', 'المخزون'), url: '/inventory', icon: Package },
+    { title: t('Reports', 'التقارير'), url: '/reports', icon: FileText },
+    { title: t('Statistics', 'الإحصائيات'), url: '/statistics', icon: BarChart3 },
+    { title: t('Users', 'المستخدمين'), url: '/users', icon: UserCog },
+    { title: t('Tools', 'الأدوات'), url: '/tools', icon: Timer },
+    { title: t('Settings', 'الإعدادات'), url: '/settings', icon: Settings },
+  ];
 
   return (
     <Sidebar collapsible="icon" className="border-r-0">
@@ -53,7 +53,7 @@ export function AppSidebar() {
           {!collapsed && (
             <div className="min-w-0">
               <p className="text-sm font-heading font-bold text-sidebar-accent-foreground truncate">
-                {settings.labName || 'Lab System'}
+                {settings.labName || t('Lab System', 'نظام المختبر')}
               </p>
               <p className="text-xs text-sidebar-foreground/60">LMS</p>
             </div>
@@ -62,12 +62,12 @@ export function AppSidebar() {
 
         <SidebarGroup>
           <SidebarGroupLabel className="text-sidebar-foreground/50 text-xs uppercase tracking-wider">
-            Navigation
+            {t('Navigation', 'القائمة')}
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {navItems.map(item => (
-                <SidebarMenuItem key={item.title}>
+                <SidebarMenuItem key={item.url}>
                   <SidebarMenuButton asChild>
                     <NavLink
                       to={item.url}
@@ -89,11 +89,11 @@ export function AppSidebar() {
       <SidebarFooter className="bg-sidebar border-t border-sidebar-border p-3 space-y-2">
         <button onClick={toggle} className="flex items-center gap-3 px-3 py-2 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent transition-colors w-full text-sm">
           {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          {!collapsed && <span>{isDark ? 'Light Mode' : 'Night Mode'}</span>}
+          {!collapsed && <span>{isDark ? t('Light Mode', 'الوضع الفاتح') : t('Night Mode', 'الوضع الداكن')}</span>}
         </button>
         <button onClick={logout} className="flex items-center gap-3 px-3 py-2 rounded-lg text-destructive hover:bg-destructive/10 transition-colors w-full text-sm">
           <LogOut className="w-4 h-4" />
-          {!collapsed && <span>Logout</span>}
+          {!collapsed && <span>{t('Logout', 'تسجيل الخروج')}</span>}
         </button>
       </SidebarFooter>
     </Sidebar>
