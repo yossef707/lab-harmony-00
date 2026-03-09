@@ -114,7 +114,7 @@ export default function Results() {
       `${settings.labLogo ? `<div class="header-logo"><img src="${settings.labLogo}" /></div>` : ''}
       <div class="header-info">
         <h1>${settings.labName}</h1>
-        ${settings.labNameEn ? `<h2>${settings.labNameEn}</h2>` : ''}
+        
         <p class="sub">${settings.labAddress || ''}</p>
         ${settings.labPhone ? `<p class="sub">📞 ${settings.labPhone}</p>` : ''}
       </div>`}
