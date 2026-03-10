@@ -7,9 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { RequestedTest } from '@/types';
-import histogramWBC from '@/assets/histogram-wbc.png';
-import histogramRBC from '@/assets/histogram-rbc.png';
-import histogramPLT from '@/assets/histogram-plt.png';
+import { CBCHistogram, generateHistogramSVG } from '@/components/CBCHistogram';
 import spermNormal from '@/assets/sperm-normal.png';
 import spermAbnormal from '@/assets/sperm-abnormal.png';
 
@@ -140,10 +138,10 @@ export default function Results() {
           ${t.comment ? `<tr><td colspan="5" style="font-style:italic;color:#666;padding-${isRTL ? 'right' : 'left'}:20px;font-size:12px">💬 ${t.comment}</td></tr>` : ''}`;
         }).join('')}
       </table>
-      ${isCBCGroup ? `<div style="display:flex;justify-content:center;gap:16px;margin:12px 0 8px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">
-        <div style="text-align:center;flex:1"><img src="${new URL(histogramWBC, window.location.origin).href}" style="width:100%;max-width:180px;height:80px;object-fit:contain" /><div style="font-size:10px;color:#64748b;margin-top:4px;font-weight:600">WBC</div></div>
-        <div style="text-align:center;flex:1"><img src="${new URL(histogramRBC, window.location.origin).href}" style="width:100%;max-width:180px;height:80px;object-fit:contain" /><div style="font-size:10px;color:#64748b;margin-top:4px;font-weight:600">RBC</div></div>
-        <div style="text-align:center;flex:1"><img src="${new URL(histogramPLT, window.location.origin).href}" style="width:100%;max-width:180px;height:80px;object-fit:contain" /><div style="font-size:10px;color:#64748b;margin-top:4px;font-weight:600">PLT</div></div>
+      ${isCBCGroup ? `<div style="display:flex;justify-content:center;gap:12px;margin:12px 0 8px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">
+        <div style="text-align:center;flex:1">${generateHistogramSVG('WBC')}</div>
+        <div style="text-align:center;flex:1">${generateHistogramSVG('RBC')}</div>
+        <div style="text-align:center;flex:1">${generateHistogramSVG('PLT')}</div>
       </div>` : ''}`;
     }).join('')}
     <div class="signature">
@@ -242,18 +240,15 @@ export default function Results() {
                       </div>
                     )}
                     {isCBC && (
-                      <div className="grid grid-cols-3 gap-3 mb-3 p-3 bg-muted/30 rounded-lg border border-border/50">
+                      <div className="grid grid-cols-3 gap-3 mb-3 p-3 bg-muted/30 rounded-xl border border-border/50">
                         <div className="text-center">
-                          <img src={histogramWBC} alt="WBC Histogram" className="w-full h-24 object-contain rounded" />
-                          <p className="text-xs font-medium text-muted-foreground mt-1">WBC Histogram</p>
+                          <CBCHistogram type="WBC" width={200} height={100} />
                         </div>
                         <div className="text-center">
-                          <img src={histogramRBC} alt="RBC Histogram" className="w-full h-24 object-contain rounded" />
-                          <p className="text-xs font-medium text-muted-foreground mt-1">RBC Histogram</p>
+                          <CBCHistogram type="RBC" width={200} height={100} />
                         </div>
                         <div className="text-center">
-                          <img src={histogramPLT} alt="PLT Histogram" className="w-full h-24 object-contain rounded" />
-                          <p className="text-xs font-medium text-muted-foreground mt-1">PLT Histogram</p>
+                          <CBCHistogram type="PLT" width={200} height={100} />
                         </div>
                       </div>
                     )}
