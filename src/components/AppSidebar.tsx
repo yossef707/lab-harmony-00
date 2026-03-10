@@ -20,6 +20,7 @@ import {
   FileText,
   Activity,
   LucideIcon,
+  ChevronDown,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
@@ -37,6 +38,11 @@ import {
   SidebarFooter,
   useSidebar,
 } from '@/components/ui/sidebar';
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from '@/components/ui/collapsible';
 
 interface NavIcon3DProps {
   icon: LucideIcon;
@@ -56,23 +62,62 @@ function NavIcon3D({ icon: Icon, gradient, glow }: NavIcon3DProps) {
   );
 }
 
-const navItems = [
-  { title: 'Dashboard', titleAr: 'لوحة التحكم', url: '/', icon: HeartPulse, gradient: 'bg-gradient-to-br from-rose-500 to-pink-600', glow: 'bg-rose-500/40' },
-  { title: 'Patients', titleAr: 'المرضى', url: '/patients', icon: Users, gradient: 'bg-gradient-to-br from-blue-500 to-indigo-600', glow: 'bg-blue-500/40' },
-  { title: 'Visits', titleAr: 'الزيارات', url: '/visits', icon: ClipboardList, gradient: 'bg-gradient-to-br from-emerald-500 to-teal-600', glow: 'bg-emerald-500/40' },
-  { title: 'Test Request', titleAr: 'طلب فحص', url: '/test-request', icon: FlaskConical, gradient: 'bg-gradient-to-br from-violet-500 to-purple-600', glow: 'bg-violet-500/40' },
-  { title: 'Test Management', titleAr: 'إدارة الفحوصات', url: '/test-management', icon: FlaskConical, gradient: 'bg-gradient-to-br from-cyan-500 to-sky-600', glow: 'bg-cyan-500/40' },
-  { title: 'Results History', titleAr: 'سجل النتائج', url: '/results', icon: History, gradient: 'bg-gradient-to-br from-amber-500 to-orange-600', glow: 'bg-amber-500/40' },
-  { title: 'Doctors', titleAr: 'الأطباء', url: '/doctors', icon: Stethoscope, gradient: 'bg-gradient-to-br from-teal-500 to-green-600', glow: 'bg-teal-500/40' },
-  { title: 'Laboratories', titleAr: 'المختبرات', url: '/laboratories', icon: Building2, gradient: 'bg-gradient-to-br from-slate-500 to-gray-600', glow: 'bg-slate-500/40' },
-  { title: 'Inventory', titleAr: 'المخزون', url: '/inventory', icon: Package, gradient: 'bg-gradient-to-br from-lime-500 to-green-600', glow: 'bg-lime-500/40' },
-  { title: 'Reports', titleAr: 'التقارير', url: '/reports', icon: FileText, gradient: 'bg-gradient-to-br from-fuchsia-500 to-pink-600', glow: 'bg-fuchsia-500/40' },
-  { title: 'Accounts', titleAr: 'الحسابات', url: '/accounts', icon: Wallet, gradient: 'bg-gradient-to-br from-emerald-600 to-green-700', glow: 'bg-emerald-600/40' },
-  { title: 'Analyzers', titleAr: 'أجهزة التحليل', url: '/analyzers', icon: Activity, gradient: 'bg-gradient-to-br from-cyan-500 to-blue-600', glow: 'bg-cyan-500/40' },
-  { title: 'Statistics', titleAr: 'الإحصائيات', url: '/statistics', icon: BarChart3, gradient: 'bg-gradient-to-br from-sky-500 to-blue-600', glow: 'bg-sky-500/40' },
-  { title: 'Users', titleAr: 'المستخدمين', url: '/users', icon: UserCog, gradient: 'bg-gradient-to-br from-indigo-500 to-violet-600', glow: 'bg-indigo-500/40' },
-  { title: 'Tools', titleAr: 'الأدوات', url: '/tools', icon: Timer, gradient: 'bg-gradient-to-br from-orange-500 to-red-600', glow: 'bg-orange-500/40' },
-  { title: 'Settings', titleAr: 'الإعدادات', url: '/settings', icon: Settings, gradient: 'bg-gradient-to-br from-gray-500 to-zinc-600', glow: 'bg-gray-500/40' },
+interface NavItem {
+  title: string;
+  titleAr: string;
+  url: string;
+  icon: LucideIcon;
+  gradient: string;
+  glow: string;
+}
+
+interface NavGroup {
+  label: string;
+  labelAr: string;
+  items: NavItem[];
+}
+
+const navGroups: NavGroup[] = [
+  {
+    label: 'Main',
+    labelAr: 'الرئيسية',
+    items: [
+      { title: 'Dashboard', titleAr: 'لوحة التحكم', url: '/', icon: HeartPulse, gradient: 'bg-gradient-to-br from-rose-500 to-pink-600', glow: 'bg-rose-500/40' },
+      { title: 'Patients', titleAr: 'المرضى', url: '/patients', icon: Users, gradient: 'bg-gradient-to-br from-blue-500 to-indigo-600', glow: 'bg-blue-500/40' },
+      { title: 'Visits', titleAr: 'الزيارات', url: '/visits', icon: ClipboardList, gradient: 'bg-gradient-to-br from-emerald-500 to-teal-600', glow: 'bg-emerald-500/40' },
+    ],
+  },
+  {
+    label: 'Laboratory',
+    labelAr: 'المختبر',
+    items: [
+      { title: 'Test Request', titleAr: 'طلب فحص', url: '/test-request', icon: FlaskConical, gradient: 'bg-gradient-to-br from-violet-500 to-purple-600', glow: 'bg-violet-500/40' },
+      { title: 'Test Management', titleAr: 'إدارة الفحوصات', url: '/test-management', icon: FlaskConical, gradient: 'bg-gradient-to-br from-cyan-500 to-sky-600', glow: 'bg-cyan-500/40' },
+      { title: 'Results History', titleAr: 'سجل النتائج', url: '/results', icon: History, gradient: 'bg-gradient-to-br from-amber-500 to-orange-600', glow: 'bg-amber-500/40' },
+      { title: 'Analyzers', titleAr: 'أجهزة التحليل', url: '/analyzers', icon: Activity, gradient: 'bg-gradient-to-br from-cyan-500 to-blue-600', glow: 'bg-cyan-500/40' },
+    ],
+  },
+  {
+    label: 'Management',
+    labelAr: 'الإدارة',
+    items: [
+      { title: 'Doctors', titleAr: 'الأطباء', url: '/doctors', icon: Stethoscope, gradient: 'bg-gradient-to-br from-teal-500 to-green-600', glow: 'bg-teal-500/40' },
+      { title: 'Laboratories', titleAr: 'المختبرات', url: '/laboratories', icon: Building2, gradient: 'bg-gradient-to-br from-slate-500 to-gray-600', glow: 'bg-slate-500/40' },
+      { title: 'Inventory', titleAr: 'المخزون', url: '/inventory', icon: Package, gradient: 'bg-gradient-to-br from-lime-500 to-green-600', glow: 'bg-lime-500/40' },
+      { title: 'Accounts', titleAr: 'الحسابات', url: '/accounts', icon: Wallet, gradient: 'bg-gradient-to-br from-emerald-600 to-green-700', glow: 'bg-emerald-600/40' },
+    ],
+  },
+  {
+    label: 'System',
+    labelAr: 'النظام',
+    items: [
+      { title: 'Reports', titleAr: 'التقارير', url: '/reports', icon: FileText, gradient: 'bg-gradient-to-br from-fuchsia-500 to-pink-600', glow: 'bg-fuchsia-500/40' },
+      { title: 'Statistics', titleAr: 'الإحصائيات', url: '/statistics', icon: BarChart3, gradient: 'bg-gradient-to-br from-sky-500 to-blue-600', glow: 'bg-sky-500/40' },
+      { title: 'Users', titleAr: 'المستخدمين', url: '/users', icon: UserCog, gradient: 'bg-gradient-to-br from-indigo-500 to-violet-600', glow: 'bg-indigo-500/40' },
+      { title: 'Tools', titleAr: 'الأدوات', url: '/tools', icon: Timer, gradient: 'bg-gradient-to-br from-orange-500 to-red-600', glow: 'bg-orange-500/40' },
+      { title: 'Settings', titleAr: 'الإعدادات', url: '/settings', icon: Settings, gradient: 'bg-gradient-to-br from-gray-500 to-zinc-600', glow: 'bg-gray-500/40' },
+    ],
+  },
 ];
 
 export function AppSidebar() {
@@ -84,65 +129,95 @@ export function AppSidebar() {
 
   return (
     <Sidebar collapsible="icon" side={language === 'ar' ? 'right' : 'left'} className="border-r-0">
-      <SidebarContent className="bg-sidebar">
+      <SidebarContent className="bg-sidebar overflow-y-auto scrollbar-thin">
         {/* Logo */}
-        <div className="p-4 flex items-center gap-3 border-b border-sidebar-border">
+        <div className="p-3 flex items-center gap-3 border-b border-sidebar-border shrink-0">
           {settings.labLogo ? (
-            <img src={settings.labLogo} alt="" className="w-9 h-9 rounded-lg object-cover shrink-0" />
+            <img src={settings.labLogo} alt="" className="w-8 h-8 rounded-lg object-cover shrink-0" />
           ) : (
-            <div className="w-9 h-9 rounded-lg bg-sidebar-primary flex items-center justify-center shrink-0">
-              <Microscope className="w-5 h-5 text-sidebar-primary-foreground" />
+            <div className="w-8 h-8 rounded-lg bg-sidebar-primary flex items-center justify-center shrink-0">
+              <Microscope className="w-4 h-4 text-sidebar-primary-foreground" />
             </div>
           )}
           {!collapsed && (
             <div className="min-w-0">
-              <p className="text-sm font-heading font-bold text-sidebar-accent-foreground truncate">
+              <p className="text-xs font-heading font-bold text-sidebar-accent-foreground truncate">
                 {settings.labName || t('Lab System', 'نظام المختبر')}
               </p>
-              <p className="text-xs text-sidebar-foreground/60">LMS</p>
+              <p className="text-[10px] text-sidebar-foreground/60">LMS</p>
             </div>
           )}
         </div>
 
-        <SidebarGroup>
-          <SidebarGroupLabel className="text-sidebar-foreground/50 text-xs uppercase tracking-wider">
-            {t('Navigation', 'القائمة')}
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {navItems.map((item) => (
-                <SidebarMenuItem key={item.url}>
-                  <SidebarMenuButton asChild>
-                    <NavLink
-                      to={item.url}
-                      end={item.url === '/'}
-                      className="flex items-center gap-3 px-3 py-2 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
-                      activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary"
-                    >
-                      <NavIcon3D icon={item.icon} gradient={item.gradient} glow={item.glow} />
-                      {!collapsed && <span className="text-sm">{t(item.title, item.titleAr)}</span>}
-                    </NavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {navGroups.map((group) => (
+          <SidebarGroup key={group.label} className="py-1">
+            {collapsed ? (
+              /* Collapsed: just show icons */
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  {group.items.map((item) => (
+                    <SidebarMenuItem key={item.url}>
+                      <SidebarMenuButton asChild>
+                        <NavLink
+                          to={item.url}
+                          end={item.url === '/'}
+                          className="flex items-center justify-center p-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
+                          activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary"
+                        >
+                          <NavIcon3D icon={item.icon} gradient={item.gradient} glow={item.glow} />
+                        </NavLink>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            ) : (
+              /* Expanded: collapsible groups */
+              <Collapsible defaultOpen className="group/collapsible">
+                <CollapsibleTrigger className="flex items-center justify-between w-full px-3 py-1.5 text-[10px] uppercase tracking-wider font-semibold text-sidebar-foreground/50 hover:text-sidebar-foreground/70 transition-colors">
+                  {t(group.label, group.labelAr)}
+                  <ChevronDown className="w-3 h-3 transition-transform group-data-[state=closed]/collapsible:rotate-[-90deg]" />
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <SidebarGroupContent>
+                    <SidebarMenu>
+                      {group.items.map((item) => (
+                        <SidebarMenuItem key={item.url}>
+                          <SidebarMenuButton asChild>
+                            <NavLink
+                              to={item.url}
+                              end={item.url === '/'}
+                              className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent transition-colors text-[13px]"
+                              activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary"
+                            >
+                              <NavIcon3D icon={item.icon} gradient={item.gradient} glow={item.glow} />
+                              <span>{t(item.title, item.titleAr)}</span>
+                            </NavLink>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      ))}
+                    </SidebarMenu>
+                  </SidebarGroupContent>
+                </CollapsibleContent>
+              </Collapsible>
+            )}
+          </SidebarGroup>
+        ))}
       </SidebarContent>
 
-      <SidebarFooter className="bg-sidebar border-t border-sidebar-border p-3 space-y-2">
+      <SidebarFooter className="bg-sidebar border-t border-sidebar-border p-2 space-y-1 shrink-0">
         <button
           onClick={toggle}
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent transition-colors w-full text-sm"
+          className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent transition-colors w-full text-xs"
         >
-          {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
           {!collapsed && <span>{isDark ? t('Light Mode', 'الوضع الفاتح') : t('Night Mode', 'الوضع الداكن')}</span>}
         </button>
         <button
           onClick={logout}
-          className="flex items-center gap-3 px-3 py-2 rounded-lg text-destructive hover:bg-destructive/10 transition-colors w-full text-sm"
+          className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-destructive hover:bg-destructive/10 transition-colors w-full text-xs"
         >
-          <LogOut className="w-4 h-4" />
+          <LogOut className="w-3.5 h-3.5" />
           {!collapsed && <span>{t('Logout', 'تسجيل الخروج')}</span>}
         </button>
       </SidebarFooter>
