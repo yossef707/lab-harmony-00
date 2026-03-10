@@ -128,6 +128,7 @@ export default function Results() {
     ${Object.entries(groupedTests).map(([catId, catTests], idx) => {
       const profileTest = catTests.find(t => tests.find(tt => tt.id === t.testId)?.isProfile);
       const headerName = profileTest?.testName || catId;
+      const isCBCGroup = headerName.toLowerCase().includes('cbc') || headerName.toLowerCase().includes('complete blood');
       return `${idx > 0 ? '<div class="separator"></div>' : ''}
       <table>
         <tr><td colspan="5" class="profile-header">${headerName}</td></tr>
@@ -138,7 +139,12 @@ export default function Results() {
           return `<tr><td>${t.testName}</td><td class="${flagClass}">${t.result || '-'} ${arrow}</td><td>${t.unit || ''}</td><td>${t.normalRange || ''}</td><td class="${flagClass}">${t.flag === 'high' ? 'H ↑' : t.flag === 'low' ? 'L ↓' : t.flag === 'normal' ? 'Normal' : ''}</td></tr>
           ${t.comment ? `<tr><td colspan="5" style="font-style:italic;color:#666;padding-${isRTL ? 'right' : 'left'}:20px;font-size:12px">💬 ${t.comment}</td></tr>` : ''}`;
         }).join('')}
-      </table>`;
+      </table>
+      ${isCBCGroup ? `<div style="display:flex;justify-content:center;gap:16px;margin:12px 0 8px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px">
+        <div style="text-align:center;flex:1"><img src="${new URL(histogramWBC, window.location.origin).href}" style="width:100%;max-width:180px;height:80px;object-fit:contain" /><div style="font-size:10px;color:#64748b;margin-top:4px;font-weight:600">WBC</div></div>
+        <div style="text-align:center;flex:1"><img src="${new URL(histogramRBC, window.location.origin).href}" style="width:100%;max-width:180px;height:80px;object-fit:contain" /><div style="font-size:10px;color:#64748b;margin-top:4px;font-weight:600">RBC</div></div>
+        <div style="text-align:center;flex:1"><img src="${new URL(histogramPLT, window.location.origin).href}" style="width:100%;max-width:180px;height:80px;object-fit:contain" /><div style="font-size:10px;color:#64748b;margin-top:4px;font-weight:600">PLT</div></div>
+      </div>` : ''}`;
     }).join('')}
     <div class="signature">
       ${settings.doctorSignature ? `<img src="${settings.doctorSignature}" style="height:50px" /><br/>` : ''}
