@@ -240,18 +240,15 @@ export default function Results() {
                       </div>
                     )}
                     {isCBC && (
-                      <div className="grid grid-cols-3 gap-3 mb-3 p-3 bg-muted/30 rounded-lg border border-border/50">
+                      <div className="grid grid-cols-3 gap-3 mb-3 p-3 bg-muted/30 rounded-xl border border-border/50">
                         <div className="text-center">
-                          <img src={histogramWBC} alt="WBC Histogram" className="w-full h-24 object-contain rounded" />
-                          <p className="text-xs font-medium text-muted-foreground mt-1">WBC Histogram</p>
+                          <CBCHistogram type="WBC" width={200} height={100} />
                         </div>
                         <div className="text-center">
-                          <img src={histogramRBC} alt="RBC Histogram" className="w-full h-24 object-contain rounded" />
-                          <p className="text-xs font-medium text-muted-foreground mt-1">RBC Histogram</p>
+                          <CBCHistogram type="RBC" width={200} height={100} />
                         </div>
                         <div className="text-center">
-                          <img src={histogramPLT} alt="PLT Histogram" className="w-full h-24 object-contain rounded" />
-                          <p className="text-xs font-medium text-muted-foreground mt-1">PLT Histogram</p>
+                          <CBCHistogram type="PLT" width={200} height={100} />
                         </div>
                       </div>
                     )}
