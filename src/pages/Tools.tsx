@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useTheme } from '@/contexts/ThemeContext';
-import { Timer, Play, Pause, RotateCcw, Calculator, Plus, Trash2 } from 'lucide-react';
+import { Timer, Play, Pause, RotateCcw, Calculator, Plus, Trash2, Volume2, Bell } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
+import { ALARM_SOUNDS, AlarmSound, playAlarmSound, getStoredAlarmSound, setStoredAlarmSound } from '@/lib/alarmSounds';
 
-interface ESREntry { id: string; sampleNumber: string; startTime: number; duration: number; isRunning: boolean; }
+interface ESREntry { id: string; sampleNumber: string; startTime: number; duration: number; isRunning: boolean; notified?: boolean; }
 
 export default function Tools() {
   const { t } = useTheme();
@@ -12,9 +14,29 @@ export default function Tools() {
   const [esrTimers, setEsrTimers] = useState<ESREntry[]>([]);
   const [newSample, setNewSample] = useState('');
   const [newDuration, setNewDuration] = useState('60');
+  const [alarmSound, setAlarmSound] = useState<AlarmSound>(getStoredAlarmSound());
   const intervalRef = useRef<ReturnType<typeof setInterval>>();
 
-  useEffect(() => { intervalRef.current = setInterval(() => { setEsrTimers(prev => prev.map(t => t)); }, 1000); return () => clearInterval(intervalRef.current); }, []);
+  useEffect(() => {
+    intervalRef.current = setInterval(() => {
+      setEsrTimers(prev => {
+        let changed = false;
+        const updated = prev.map(timer => {
+          if (!timer.isRunning || timer.notified) return timer;
+          const remaining = Math.max(0, timer.duration - (Date.now() - timer.startTime));
+          if (remaining <= 0 && !timer.notified) {
+            changed = true;
+            playAlarmSound(alarmSound);
+            toast.success(`⏱️ ESR #${timer.sampleNumber} - ${t('Time is up!', 'انتهى الوقت!')}`, { duration: 8000 });
+            return { ...timer, notified: true };
+          }
+          return timer;
+        });
+        return changed ? updated : prev;
+      });
+    }, 1000);
+    return () => clearInterval(intervalRef.current);
+  }, [alarmSound, t]);
 
   const addESR = () => {
     if (!newSample.trim()) return;
@@ -25,6 +47,13 @@ export default function Tools() {
 
   const getRemaining = (tt: ESREntry) => { if (!tt.isRunning) return tt.duration; return Math.max(0, tt.duration - (Date.now() - tt.startTime)); };
   const formatTime = (ms: number) => { const mins = Math.floor(ms / 60000); const secs = Math.floor((ms % 60000) / 1000); return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`; };
+
+  const handleAlarmChange = (sound: AlarmSound) => {
+    setAlarmSound(sound);
+    setStoredAlarmSound(sound);
+    playAlarmSound(sound);
+    toast.success(t('Alarm sound updated', 'تم تحديث صوت المنبه'));
+  };
 
   const [cholesterol, setCholesterol] = useState('');
   const [triglycerides, setTriglycerides] = useState('');
@@ -44,56 +73,100 @@ export default function Tools() {
       <h1 className="page-header">{t('Tools', 'الأدوات')}</h1>
 
       <div className="flex gap-2">
-        <button onClick={() => setActiveTab('esr')} className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${activeTab === 'esr' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+        <button onClick={() => setActiveTab('esr')} className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all duration-200 shadow-sm ${activeTab === 'esr' ? 'bg-gradient-to-r from-primary to-primary/80 text-primary-foreground shadow-md scale-[1.02]' : 'bg-card text-muted-foreground border border-border hover:border-primary/30 hover:shadow'}`}>
           <Timer className="w-4 h-4" /> {t('ESR Timer', 'مؤقت ESR')}
         </button>
-        <button onClick={() => setActiveTab('lipid')} className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${activeTab === 'lipid' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
+        <button onClick={() => setActiveTab('lipid')} className={`px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 transition-all duration-200 shadow-sm ${activeTab === 'lipid' ? 'bg-gradient-to-r from-primary to-primary/80 text-primary-foreground shadow-md scale-[1.02]' : 'bg-card text-muted-foreground border border-border hover:border-primary/30 hover:shadow'}`}>
           <Calculator className="w-4 h-4" /> {t('Lipid Calculator', 'حاسبة الدهون')}
         </button>
       </div>
 
       {activeTab === 'esr' && (
-        <div className="bg-card rounded-xl border border-border p-6">
-          <h2 className="font-heading font-semibold text-foreground mb-4">{t('ESR Timer (custom countdown)', 'مؤقت ESR (عد تنازلي مخصص)')}</h2>
-          <div className="flex gap-2 mb-6 flex-wrap">
-            <Input value={newSample} onChange={e => setNewSample(e.target.value)} placeholder={t('Sample number...', 'رقم العينة...')} onKeyDown={e => e.key === 'Enter' && addESR()} className="max-w-[180px]" />
-            <Input type="number" value={newDuration} onChange={e => setNewDuration(e.target.value)} placeholder={t('Minutes', 'دقائق')} className="max-w-[100px]" min="1" />
-            <Button onClick={addESR} className="gap-2"><Plus className="w-4 h-4" /> {t('Start', 'بدء')}</Button>
+        <div className="space-y-4">
+          <div className="bg-card rounded-2xl border border-border p-6 shadow-sm">
+            <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+              <Timer className="w-5 h-5 text-primary" />
+              {t('ESR Timer (custom countdown)', 'مؤقت ESR (عد تنازلي مخصص)')}
+            </h2>
+            <div className="flex gap-2 mb-4 flex-wrap">
+              <Input value={newSample} onChange={e => setNewSample(e.target.value)} placeholder={t('Sample number...', 'رقم العينة...')} onKeyDown={e => e.key === 'Enter' && addESR()} className="max-w-[180px]" />
+              <Input type="number" value={newDuration} onChange={e => setNewDuration(e.target.value)} placeholder={t('Minutes', 'دقائق')} className="max-w-[100px]" min="1" />
+              <Button onClick={addESR} className="gap-2 rounded-xl bg-gradient-to-r from-primary to-primary/80 hover:shadow-lg transition-all duration-200">
+                <Plus className="w-4 h-4" /> {t('Start', 'بدء')}
+              </Button>
+            </div>
+
+            {/* Alarm Sound Selector */}
+            <div className="flex items-center gap-3 p-3 rounded-xl bg-muted/50 border border-border/50">
+              <Bell className="w-4 h-4 text-primary shrink-0" />
+              <span className="text-sm font-medium text-foreground shrink-0">{t('Alarm Sound:', 'صوت المنبه:')}</span>
+              <div className="flex gap-2 flex-wrap">
+                {ALARM_SOUNDS.map(s => (
+                  <button
+                    key={s.id}
+                    onClick={() => handleAlarmChange(s.id)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 flex items-center gap-1.5 ${
+                      alarmSound === s.id
+                        ? 'bg-primary text-primary-foreground shadow-md'
+                        : 'bg-card text-muted-foreground border border-border hover:border-primary/30'
+                    }`}
+                  >
+                    <Volume2 className="w-3 h-3" />
+                    {t(s.en, s.ar)}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {esrTimers.map(tt => {
               const remaining = getRemaining(tt);
               const pct = ((tt.duration - remaining) / tt.duration) * 100;
               const done = remaining <= 0;
               return (
-                <div key={tt.id} className={`rounded-xl border p-4 ${done ? 'border-success bg-success/5' : 'border-border bg-card'}`}>
+                <div key={tt.id} className={`rounded-2xl border p-5 transition-all duration-300 shadow-sm hover:shadow-md ${done ? 'border-success/50 bg-gradient-to-br from-success/5 to-success/10 shadow-success/10' : 'border-border bg-card'}`}>
                   <div className="flex items-center justify-between mb-3">
-                    <span className="font-heading font-bold text-foreground">#{tt.sampleNumber}</span>
-                    <button onClick={() => setEsrTimers(p => p.filter(x => x.id !== tt.id))} className="p-1 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-4 h-4" /></button>
+                    <span className="font-heading font-bold text-foreground text-lg">#{tt.sampleNumber}</span>
+                    <button onClick={() => setEsrTimers(p => p.filter(x => x.id !== tt.id))} className="p-1.5 rounded-lg hover:bg-destructive/10 text-destructive transition-colors"><Trash2 className="w-4 h-4" /></button>
                   </div>
-                  <div className={`text-3xl font-mono font-bold text-center mb-3 ${done ? 'text-success' : 'text-primary'}`}>{done ? t('DONE!', 'تم!') : formatTime(remaining)}</div>
-                  <div className="w-full bg-muted rounded-full h-2"><div className={`h-2 rounded-full transition-all duration-1000 ${done ? 'bg-success' : 'bg-primary'}`} style={{ width: `${pct}%` }}></div></div>
+                  <div className={`text-4xl font-mono font-bold text-center mb-4 tracking-wider ${done ? 'text-success animate-pulse' : 'text-primary'}`}>
+                    {done ? `✅ ${t('DONE!', 'تم!')}` : formatTime(remaining)}
+                  </div>
+                  <div className="w-full bg-muted rounded-full h-2.5 overflow-hidden">
+                    <div className={`h-full rounded-full transition-all duration-1000 ${done ? 'bg-gradient-to-r from-success to-success/70' : 'bg-gradient-to-r from-primary to-primary/70'}`} style={{ width: `${pct}%` }} />
+                  </div>
                 </div>
               );
             })}
-            {esrTimers.length === 0 && <div className="col-span-full text-center text-muted-foreground py-8">{t('Add a sample number to start the ESR timer', 'أضف رقم عينة لبدء مؤقت ESR')}</div>}
+            {esrTimers.length === 0 && (
+              <div className="col-span-full text-center text-muted-foreground py-12 bg-card rounded-2xl border border-dashed border-border">
+                <Timer className="w-10 h-10 mx-auto mb-3 text-muted-foreground/40" />
+                {t('Add a sample number to start the ESR timer', 'أضف رقم عينة لبدء مؤقت ESR')}
+              </div>
+            )}
           </div>
         </div>
       )}
 
       {activeTab === 'lipid' && (
-        <div className="bg-card rounded-xl border border-border p-6 max-w-md">
-          <h2 className="font-heading font-semibold text-foreground mb-4">{t('Lipid Calculator (Friedewald)', 'حاسبة الدهون (فريدوالد)')}</h2>
-          <p className="text-sm text-muted-foreground mb-4">LDL = Total Cholesterol - HDL - (Triglycerides / 5)</p>
+        <div className="bg-card rounded-2xl border border-border p-6 max-w-md shadow-sm">
+          <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+            <Calculator className="w-5 h-5 text-primary" />
+            {t('Lipid Calculator (Friedewald)', 'حاسبة الدهون (فريدوالد)')}
+          </h2>
+          <p className="text-sm text-muted-foreground mb-4 bg-muted/50 rounded-lg px-3 py-2">LDL = Total Cholesterol - HDL - (Triglycerides / 5)</p>
           <div className="space-y-4">
             <div><label className="text-sm font-medium">{t('Total Cholesterol (mg/dL)', 'الكوليسترول الكلي (mg/dL)')}</label><Input type="number" value={cholesterol} onChange={e => setCholesterol(e.target.value)} placeholder="200" /></div>
             <div><label className="text-sm font-medium">{t('Triglycerides (mg/dL)', 'الدهون الثلاثية (mg/dL)')}</label><Input type="number" value={triglycerides} onChange={e => setTriglycerides(e.target.value)} placeholder="150" /></div>
             <div><label className="text-sm font-medium">{t('HDL (mg/dL)', 'HDL (mg/dL)')}</label><Input type="number" value={hdl} onChange={e => setHdl(e.target.value)} placeholder="45" /></div>
-            <Button onClick={calculateLipid} className="w-full gap-2"><Calculator className="w-4 h-4" /> {t('Calculate', 'حساب')}</Button>
+            <Button onClick={calculateLipid} className="w-full gap-2 rounded-xl bg-gradient-to-r from-primary to-primary/80 hover:shadow-lg transition-all duration-200">
+              <Calculator className="w-4 h-4" /> {t('Calculate', 'حساب')}
+            </Button>
             {ldlResult !== null && vldlResult !== null && (
-              <div className="mt-4 p-4 rounded-lg bg-primary/5 border border-primary/20 space-y-2">
-                <div className="flex justify-between"><span className="text-sm font-medium text-foreground">LDL:</span><span className={`text-sm font-bold ${ldlResult > 130 ? 'text-destructive' : 'text-success'}`}>{ldlResult} mg/dL</span></div>
-                <div className="flex justify-between"><span className="text-sm font-medium text-foreground">VLDL:</span><span className={`text-sm font-bold ${vldlResult > 30 ? 'text-destructive' : 'text-success'}`}>{vldlResult} mg/dL</span></div>
+              <div className="mt-4 p-4 rounded-xl bg-gradient-to-br from-primary/5 to-primary/10 border border-primary/20 space-y-3">
+                <div className="flex justify-between items-center"><span className="text-sm font-medium text-foreground">LDL:</span><span className={`text-lg font-bold ${ldlResult > 130 ? 'text-destructive' : 'text-success'}`}>{ldlResult} mg/dL</span></div>
+                <div className="flex justify-between items-center"><span className="text-sm font-medium text-foreground">VLDL:</span><span className={`text-lg font-bold ${vldlResult > 30 ? 'text-destructive' : 'text-success'}`}>{vldlResult} mg/dL</span></div>
               </div>
             )}
           </div>
