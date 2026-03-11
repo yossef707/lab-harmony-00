@@ -139,7 +139,7 @@ const defaultTests: LabTest[] = [
   // Urinalysis
   { id: 't-37', name: 'Urine General (Routine)', price: 8, unit: '', normalRange: '', categoryId: 'cat-4', isProfile: false, comments: ['Normal', 'Pus cells seen', 'RBCs seen', 'Casts present', 'Crystals seen', 'Bacteria seen', 'Albumin trace', 'Sugar trace'] },
   { id: 't-64', name: 'Urine Culture & Sensitivity', price: 25, unit: '', normalRange: 'No growth', categoryId: 'cat-4', isProfile: false },
-  { id: 't-65', name: 'Urine Pregnancy Test (UPT)', price: 8, unit: '', normalRange: 'Negative', categoryId: 'cat-4', isProfile: false },
+  { id: 't-65', name: 'Urine Pregnancy Test (UPT)', price: 8, unit: '', normalRange: 'Negative', categoryId: 'cat-4', isProfile: false, resultOptions: ['Positive', 'Negative'] },
   { id: 't-66', name: '24hr Urine Protein', price: 15, unit: 'mg/24hr', normalRange: '<150', normalMin: 0, normalMax: 150, categoryId: 'cat-4', isProfile: false },
   // Stool
   { id: 't-38', name: 'Stool General (Routine)', price: 8, unit: '', normalRange: '', categoryId: 'cat-10', isProfile: false, comments: ['Normal', 'Ova seen', 'Cysts seen', 'RBCs seen', 'Pus cells seen', 'Occult blood positive', 'No parasites seen'] },
