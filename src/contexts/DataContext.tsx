@@ -143,8 +143,8 @@ const defaultTests: LabTest[] = [
   { id: 't-66', name: '24hr Urine Protein', price: 15, unit: 'mg/24hr', normalRange: '<150', normalMin: 0, normalMax: 150, categoryId: 'cat-4', isProfile: false },
   // Stool
   { id: 't-38', name: 'Stool General (Routine)', price: 8, unit: '', normalRange: '', categoryId: 'cat-10', isProfile: false, comments: ['Normal', 'Ova seen', 'Cysts seen', 'RBCs seen', 'Pus cells seen', 'Occult blood positive', 'No parasites seen'] },
-  { id: 't-67', name: 'Stool Occult Blood (FOB)', price: 10, unit: '', normalRange: 'Negative', categoryId: 'cat-10', isProfile: false },
-  { id: 't-68', name: 'H. Pylori Stool Antigen', price: 15, unit: '', normalRange: 'Negative', categoryId: 'cat-10', isProfile: false },
+  { id: 't-67', name: 'Stool Occult Blood (FOB)', price: 10, unit: '', normalRange: 'Negative', categoryId: 'cat-10', isProfile: false, resultOptions: ['Positive', 'Negative'] },
+  { id: 't-68', name: 'H. Pylori Stool Antigen', price: 15, unit: '', normalRange: 'Negative', categoryId: 'cat-10', isProfile: false, resultOptions: ['Positive', 'Negative'] },
   // Serology & Immunology
   { id: 't-39', name: 'Widal Test', price: 15, unit: '', normalRange: 'Negative', categoryId: 'cat-5', isProfile: false, comments: ['TO positive', 'TH positive', 'AO positive', 'AH positive', 'BO positive', 'BH positive'] },
   { id: 't-40', name: 'CRP (C-Reactive Protein)', price: 10, unit: 'mg/L', normalRange: '<6', normalMin: 0, normalMax: 6, categoryId: 'cat-5', isProfile: false },
