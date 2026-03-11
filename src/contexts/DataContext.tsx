@@ -83,7 +83,7 @@ const defaultTests: LabTest[] = [
   { id: 't-8', name: 'MCHC', price: 5, unit: 'g/dL', normalRange: '32-36', normalMin: 32, normalMax: 36, categoryId: 'cat-1', isProfile: false },
   { id: 't-9', name: 'Platelets', price: 5, unit: '×10³/µL', normalRange: '150-400', normalMin: 150, normalMax: 400, categoryId: 'cat-1', isProfile: false },
   { id: 't-10', name: 'ESR', price: 5, unit: 'mm/hr', normalRange: '0-20', normalMin: 0, normalMax: 20, categoryId: 'cat-1', isProfile: false },
-  { id: 't-11', name: 'Blood Film for Malaria', price: 10, unit: '', normalRange: 'Negative', categoryId: 'cat-1', isProfile: false },
+  { id: 't-11', name: 'Blood Film for Malaria', price: 10, unit: '', normalRange: 'Negative', categoryId: 'cat-1', isProfile: false, resultOptions: ['Negative', 'P. falciparum seen', 'P. vivax seen', 'P. malariae seen', 'P. ovale seen', 'Mixed infection'] },
   // Clinical Chemistry
   { id: 't-12', name: 'Fasting Blood Sugar (FBS)', price: 8, unit: 'mg/dL', normalRange: '70-110', normalMin: 70, normalMax: 110, categoryId: 'cat-2', isProfile: false },
   { id: 't-13', name: 'Random Blood Sugar (RBS)', price: 8, unit: 'mg/dL', normalRange: '70-140', normalMin: 70, normalMax: 140, categoryId: 'cat-2', isProfile: false },
