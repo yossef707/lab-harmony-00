@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Save, Printer, ArrowUp, ArrowDown, FileText, ChevronDown, X } from 'lucide-react';
+import { Search, Save, Printer, FileText, ChevronDown, X } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -39,6 +39,56 @@ export default function Results() {
     return 'normal';
   };
 
+  // CBC auto-calculation: MCV, MCH, MCHC from RBC, Hb, HCT
+  const cbcTestIds = {
+    rbc: tests.find(t => t.name === 'RBC' && t.categoryId === 'cat-1')?.id,
+    hb: tests.find(t => t.name.startsWith('Hemoglobin') && t.categoryId === 'cat-1')?.id,
+    hct: tests.find(t => t.name.startsWith('Hematocrit') && t.categoryId === 'cat-1')?.id,
+    mcv: tests.find(t => t.name === 'MCV' && t.categoryId === 'cat-1')?.id,
+    mch: tests.find(t => t.name === 'MCH' && t.categoryId === 'cat-1')?.id,
+    mchc: tests.find(t => t.name === 'MCHC' && t.categoryId === 'cat-1')?.id,
+  };
+
+  // Auto-calculate MCV, MCH, MCHC when RBC/Hb/HCT change
+  useEffect(() => {
+    if (!visit) return;
+    const getVal = (testId: string | undefined) => {
+      if (!testId) return NaN;
+      const rt = visit.tests.find(t => t.testId === testId);
+      if (!rt) return NaN;
+      const edited = editedResults[rt.id];
+      return parseFloat(edited !== undefined ? edited : (rt.result || ''));
+    };
+    const rbc = getVal(cbcTestIds.rbc);
+    const hb = getVal(cbcTestIds.hb);
+    const hct = getVal(cbcTestIds.hct);
+    if (isNaN(rbc) || rbc <= 0) return;
+
+    const newEdits: Record<string, string> = {};
+
+    if (!isNaN(hct) && cbcTestIds.mcv) {
+      const mcvRt = visit.tests.find(t => t.testId === cbcTestIds.mcv);
+      if (mcvRt) newEdits[mcvRt.id] = ((hct / rbc) * 10).toFixed(1);
+    }
+    if (!isNaN(hb) && cbcTestIds.mch) {
+      const mchRt = visit.tests.find(t => t.testId === cbcTestIds.mch);
+      if (mchRt) newEdits[mchRt.id] = ((hb / rbc) * 10).toFixed(1);
+    }
+    if (!isNaN(hb) && !isNaN(hct) && hct > 0 && cbcTestIds.mchc) {
+      const mchcRt = visit.tests.find(t => t.testId === cbcTestIds.mchc);
+      if (mchcRt) newEdits[mchcRt.id] = ((hb / hct) * 100).toFixed(1);
+    }
+
+    if (Object.keys(newEdits).length > 0) {
+      setEditedResults(prev => ({ ...prev, ...newEdits }));
+    }
+  }, [
+    visit?.id,
+    editedResults[visit?.tests.find(t => t.testId === cbcTestIds.rbc)?.id || ''],
+    editedResults[visit?.tests.find(t => t.testId === cbcTestIds.hb)?.id || ''],
+    editedResults[visit?.tests.find(t => t.testId === cbcTestIds.hct)?.id || ''],
+  ]);
+
   const handleSaveResults = () => {
     if (!visit) return;
     const updatedTests: RequestedTest[] = visit.tests.map(t => {
@@ -56,7 +106,6 @@ export default function Results() {
 
   const generateReportHTML = () => {
     if (!visit || !patient) return '';
-    // font, fontWeight, fontSize, language already from useTheme()
     const fontFamilies: Record<string, string> = {
       inter: "'Inter', sans-serif", cairo: "'Cairo', sans-serif", 'noto-sans': "'Noto Sans', sans-serif",
       roboto: "'Roboto', sans-serif", poppins: "'Poppins', sans-serif", tajawal: "'Tajawal', sans-serif",
@@ -70,6 +119,16 @@ export default function Results() {
     const isRTL = language === 'ar';
     const dir = isRTL ? 'rtl' : 'ltr';
 
+    const logoPos = settings.reportLogoPosition || 'left';
+    const headerFontSize = settings.reportHeaderFontSize || 28;
+    const labNameFontSize = settings.reportLabNameFontSize || 28;
+    const doctorPos = settings.reportDoctorPosition || 'right';
+    const isBW = settings.printMode === 'bw';
+    const primaryColor = isBW ? '#000' : '#1e40af';
+    const headerBorder = isBW ? '#000' : '#1e40af';
+    const profileBg = isBW ? '#f5f5f5' : 'linear-gradient(135deg,#dbeafe,#eff6ff)';
+    const profileColor = isBW ? '#000' : '#1e40af';
+
     const groupedTests: Record<string, RequestedTest[]> = {};
     visit.tests.forEach(t => {
       const test = tests.find(tt => tt.id === t.testId);
@@ -78,44 +137,39 @@ export default function Results() {
       groupedTests[catId].push(t);
     });
 
+    const headerAlign = logoPos === 'center' ? 'center' : logoPos === 'right' ? 'flex-end' : 'flex-start';
+    const headerDirection = logoPos === 'right' ? 'row-reverse' : 'row';
+
     return `<html><head><title>Lab Report - ${patient.name}</title>
     <link href="${fontUrl}" rel="stylesheet">
     <style>
       body{font-family:${bodyFont};font-weight:${bodyWeight};font-size:${bodySize};max-width:750px;margin:0 auto;padding:20px;color:#1a1a1a;direction:${dir}}
-      .header{display:flex;align-items:center;gap:20px;border-bottom:4px solid #1e40af;padding-bottom:18px;margin-bottom:18px;direction:${dir}}
+      .header{display:flex;align-items:center;gap:20px;border-bottom:4px solid ${headerBorder};padding-bottom:18px;margin-bottom:18px;direction:${dir};flex-direction:${headerDirection};justify-content:${headerAlign}}
       .header-logo{flex-shrink:0}
-      .header-logo img{height:70px;width:auto;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.1)}
-      .header-info{flex:1;${isRTL ? 'text-align:right' : 'text-align:left'}}
-      .header-info h1{color:#1e40af;margin:0 0 4px 0;font-size:28px;font-weight:800;letter-spacing:-0.5px;font-family:${bodyFont}}
-      .header-info h2{color:#1e40af;margin:0 0 2px 0;font-size:18px;font-weight:700;font-family:${bodyFont}}
+      .header-logo img{height:70px;width:auto;border-radius:8px;${isBW ? '' : 'box-shadow:0 2px 8px rgba(0,0,0,0.1)'}}
+      .header-info{flex:1;text-align:${logoPos === 'center' ? 'center' : isRTL ? 'right' : 'left'}}
+      .header-info h1{color:${primaryColor};margin:0 0 4px 0;font-size:${labNameFontSize}px;font-weight:800;letter-spacing:-0.5px;font-family:${bodyFont}}
       .header-info .sub{font-size:12px;color:#555;margin:0;line-height:1.6}
-      .patient-info{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:20px;font-size:${bodySize};background:#f0f4ff;padding:12px;border-radius:8px}
-      .patient-info span{font-weight:700;color:#1e40af}
+      .patient-info{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:20px;font-size:${bodySize};background:${isBW ? '#f5f5f5' : '#f0f4ff'};padding:12px;border-radius:8px}
+      .patient-info span{font-weight:700;color:${primaryColor}}
       table{width:100%;border-collapse:collapse;margin-bottom:8px;font-size:${bodySize}}
-      th{background:#1e40af;color:white;padding:10px 8px;text-align:${isRTL ? 'right' : 'left'};font-weight:600}
+      th{background:${primaryColor};color:white;padding:10px 8px;text-align:${isRTL ? 'right' : 'left'};font-weight:600}
       td{padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:${isRTL ? 'right' : 'left'}}
-      .profile-header{background:linear-gradient(135deg,#dbeafe,#eff6ff);font-weight:800;padding:10px 8px;font-size:calc(${bodySize} + 2px);color:#1e40af;border-top:3px solid #3b82f6}
-      .separator{height:4px;background:linear-gradient(90deg,#3b82f6,#60a5fa,#93c5fd,transparent);margin:12px 0;border-radius:2px}
-      .high{color:#dc2626;font-weight:bold}.low{color:#dc2626;font-weight:bold}.normal{color:#16a34a}
-      .signature{margin-top:40px;text-align:${isRTL ? 'left' : 'right'};${isRTL ? 'padding-left:40px' : 'padding-right:40px'}}
+      .profile-header{background:${profileBg};font-weight:800;padding:10px 8px;font-size:calc(${bodySize} + 2px);color:${profileColor};border-top:3px solid ${isBW ? '#000' : '#3b82f6'}}
+      .separator{height:4px;background:${isBW ? '#000' : 'linear-gradient(90deg,#3b82f6,#60a5fa,#93c5fd,transparent)'};margin:12px 0;border-radius:2px}
+      .high{color:${isBW ? '#000' : '#dc2626'};font-weight:bold}.low{color:${isBW ? '#000' : '#2563eb'};font-weight:bold}.normal{color:${isBW ? '#000' : '#16a34a'}}
+      .profile-group{page-break-inside:avoid;break-inside:avoid}
+      .signature{margin-top:40px;text-align:${doctorPos};${doctorPos === 'center' ? '' : doctorPos === 'left' ? 'padding-right:40px' : 'padding-left:40px'}}
       .footer{text-align:center;margin-top:20px;font-size:11px;color:#666;border-top:2px solid #e5e7eb;padding-top:10px}
-      @media print{body{margin:0;padding:10px}}
+      @media print{body{margin:0;padding:10px}.profile-group{page-break-inside:avoid;break-inside:avoid}}
     </style></head><body>
     <div class="header">
-      ${isRTL ? `<div class="header-info">
+      ${settings.labLogo ? `<div class="header-logo"><img src="${settings.labLogo}" /></div>` : ''}
+      <div class="header-info">
         <h1>${settings.labName}</h1>
-        
         <p class="sub">${settings.labAddress || ''}</p>
         ${settings.labPhone ? `<p class="sub">📞 ${settings.labPhone}</p>` : ''}
       </div>
-      ${settings.labLogo ? `<div class="header-logo"><img src="${settings.labLogo}" /></div>` : ''}` :
-      `${settings.labLogo ? `<div class="header-logo"><img src="${settings.labLogo}" /></div>` : ''}
-      <div class="header-info">
-        <h1>${settings.labName}</h1>
-        
-        <p class="sub">${settings.labAddress || ''}</p>
-        ${settings.labPhone ? `<p class="sub">📞 ${settings.labPhone}</p>` : ''}
-      </div>`}
     </div>
     <div class="patient-info">
       <div><span>${t('Patient', 'المريض')}:</span> ${patient.name}</div>
@@ -128,13 +182,14 @@ export default function Results() {
       const headerName = profileTest?.testName || catId;
       const isCBCGroup = headerName.toLowerCase().includes('cbc') || headerName.toLowerCase().includes('complete blood');
       return `${idx > 0 ? '<div class="separator"></div>' : ''}
+      <div class="profile-group">
       <table>
         <tr><td colspan="5" class="profile-header">${headerName}</td></tr>
         <tr><th>${t('Test', 'الفحص')}</th><th>${t('Result', 'النتيجة')}</th><th>${t('Unit', 'الوحدة')}</th><th>${t('Normal Range', 'المعدل الطبيعي')}</th><th>${t('Flag', 'العلامة')}</th></tr>
         ${catTests.filter(t => !tests.find(tt => tt.id === t.testId)?.isProfile).map(t => {
           const flagClass = t.flag === 'high' ? 'high' : t.flag === 'low' ? 'low' : 'normal';
-          const arrow = t.flag === 'high' ? '↑' : t.flag === 'low' ? '↓' : '';
-          return `<tr><td>${t.testName}</td><td class="${flagClass}">${t.result || '-'} ${arrow}</td><td>${t.unit || ''}</td><td>${t.normalRange || ''}</td><td class="${flagClass}">${t.flag === 'high' ? 'H ↑' : t.flag === 'low' ? 'L ↓' : t.flag === 'normal' ? 'Normal' : ''}</td></tr>
+          const flagText = t.flag === 'high' ? 'H' : t.flag === 'low' ? 'L' : t.flag === 'normal' ? 'N' : '';
+          return `<tr><td>${t.testName}</td><td class="${flagClass}">${t.result || '-'}</td><td>${t.unit || ''}</td><td>${t.normalRange || ''}</td><td class="${flagClass}" style="font-weight:bold;font-size:${parseInt(bodySize)+2}px">${flagText}</td></tr>
           ${t.comment ? `<tr><td colspan="5" style="font-style:italic;color:#666;padding-${isRTL ? 'right' : 'left'}:20px;font-size:12px">💬 ${t.comment}</td></tr>` : ''}`;
         }).join('')}
       </table>
@@ -142,7 +197,8 @@ export default function Results() {
         <div style="text-align:center;flex:1">${generateHistogramSVG('WBC')}</div>
         <div style="text-align:center;flex:1">${generateHistogramSVG('RBC')}</div>
         <div style="text-align:center;flex:1">${generateHistogramSVG('PLT')}</div>
-      </div>` : ''}`;
+      </div>` : ''}
+      </div>`;
     }).join('')}
     <div class="signature">
       ${settings.doctorSignature ? `<img src="${settings.doctorSignature}" style="height:50px" /><br/>` : ''}
@@ -184,6 +240,25 @@ export default function Results() {
 
   const testGroups = getGroupedVisitTests();
   const statusLabel = (s: string) => s === 'completed' ? t('completed', 'مكتملة') : s === 'in_progress' ? t('in progress', 'قيد التنفيذ') : t('pending', 'معلقة');
+
+  // Check if a test is qualitative (has resultOptions or comments but no numeric range)
+  const isQualitativeTest = (testId: string) => {
+    const def = tests.find(t => t.id === testId);
+    if (!def) return false;
+    return (def.resultOptions && def.resultOptions.length > 0) || 
+           (def.normalMin === undefined && def.normalMax === undefined && def.comments && def.comments.length > 0);
+  };
+
+  const getResultOptions = (testId: string): string[] => {
+    const def = tests.find(t => t.id === testId);
+    if (!def) return [];
+    if (def.resultOptions && def.resultOptions.length > 0) return def.resultOptions;
+    // For qualitative tests without explicit resultOptions, use comments as options
+    if (def.normalMin === undefined && def.normalMax === undefined && def.comments && def.comments.length > 0) {
+      return def.comments;
+    }
+    return [];
+  };
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -282,16 +357,43 @@ export default function Results() {
                           const currentResult = editedResults[rt.id] !== undefined ? editedResults[rt.id] : (rt.result || '');
                           const flag = currentResult ? getFlag(rt.testId, currentResult) : rt.flag;
                           const currentComment = editedComments[rt.id] !== undefined ? editedComments[rt.id] : (rt.comment || '');
+                          const qualitative = isQualitativeTest(rt.testId);
+                          const options = getResultOptions(rt.testId);
+                          const isAutoCalc = rt.testId === cbcTestIds.mcv || rt.testId === cbcTestIds.mch || rt.testId === cbcTestIds.mchc;
                           return (
-                            <tr key={rt.id} className="border-b border-border/50 hover:bg-muted/20 transition-colors">
-                              <td className="p-2 font-medium text-foreground">{rt.testName}</td>
-                              <td className="p-2"><Input value={currentResult} onChange={e => setEditedResults(r => ({ ...r, [rt.id]: e.target.value }))} className="h-8 text-sm w-24" placeholder={t('Result', 'النتيجة')} /></td>
+                            <tr key={rt.id} className={`border-b border-border/50 hover:bg-muted/20 transition-colors ${isAutoCalc ? 'bg-accent/5' : ''}`}>
+                              <td className="p-2 font-medium text-foreground">
+                                {rt.testName}
+                                {isAutoCalc && <span className="ml-1 text-[10px] text-accent font-normal">⚡auto</span>}
+                              </td>
+                              <td className="p-2">
+                                {qualitative && options.length > 0 ? (
+                                  <select
+                                    value={currentResult}
+                                    onChange={e => setEditedResults(r => ({ ...r, [rt.id]: e.target.value }))}
+                                    className="h-8 text-sm w-32 rounded-md border border-input bg-background px-2"
+                                  >
+                                    <option value="">{t('Select...', 'اختر...')}</option>
+                                    <option value="Nil">Nil</option>
+                                    {options.map(opt => (
+                                      <option key={opt} value={opt}>{opt}</option>
+                                    ))}
+                                  </select>
+                                ) : (
+                                  <Input
+                                    value={currentResult}
+                                    onChange={e => setEditedResults(r => ({ ...r, [rt.id]: e.target.value }))}
+                                    className={`h-8 text-sm w-24 ${isAutoCalc ? 'bg-accent/10 border-accent/30' : ''}`}
+                                    placeholder={t('Result', 'النتيجة')}
+                                  />
+                                )}
+                              </td>
                               <td className="p-2 text-muted-foreground">{rt.unit}</td>
                               <td className="p-2 text-muted-foreground">{rt.normalRange}</td>
                               <td className="p-2">
-                                {flag === 'high' && <span className="flex items-center gap-1 text-destructive font-bold"><ArrowUp className="w-4 h-4" /> H</span>}
-                                {flag === 'low' && <span className="flex items-center gap-1 text-destructive font-bold"><ArrowDown className="w-4 h-4" /> L</span>}
-                                {flag === 'normal' && <span className="text-success font-semibold">✓ N</span>}
+                                {flag === 'high' && <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-destructive/15 text-destructive">H</span>}
+                                {flag === 'low' && <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-500/15 text-blue-600">L</span>}
+                                {flag === 'normal' && <span className="text-success font-semibold text-xs">N</span>}
                               </td>
                               <td className="p-2">
                                 <CommentSelector
@@ -327,7 +429,6 @@ function CommentSelector({ predefined, currentComment, onChange, t }: { predefin
   const [showDropdown, setShowDropdown] = useState(false);
   const [customText, setCustomText] = useState('');
 
-  // Parse current comment into array (separated by " | ")
   const selected = currentComment ? currentComment.split(' | ').filter(Boolean) : [];
 
   const toggleComment = (c: string) => {

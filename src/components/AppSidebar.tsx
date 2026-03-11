@@ -21,6 +21,7 @@ import {
   Activity,
   LucideIcon,
   ChevronDown,
+  Receipt,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
@@ -31,7 +32,6 @@ import {
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -105,6 +105,7 @@ const navGroups: NavGroup[] = [
       { title: 'Laboratories', titleAr: 'المختبرات', url: '/laboratories', icon: Building2, gradient: 'bg-gradient-to-br from-slate-500 to-gray-600', glow: 'bg-slate-500/40' },
       { title: 'Inventory', titleAr: 'المخزون', url: '/inventory', icon: Package, gradient: 'bg-gradient-to-br from-lime-500 to-green-600', glow: 'bg-lime-500/40' },
       { title: 'Accounts', titleAr: 'الحسابات', url: '/accounts', icon: Wallet, gradient: 'bg-gradient-to-br from-emerald-600 to-green-700', glow: 'bg-emerald-600/40' },
+      { title: 'Invoice', titleAr: 'الفاتورة', url: '/invoice', icon: Receipt, gradient: 'bg-gradient-to-br from-amber-500 to-yellow-600', glow: 'bg-amber-500/40' },
     ],
   },
   {
@@ -152,7 +153,6 @@ export function AppSidebar() {
         {navGroups.map((group) => (
           <SidebarGroup key={group.label} className="py-1">
             {collapsed ? (
-              /* Collapsed: just show icons */
               <SidebarGroupContent>
                 <SidebarMenu>
                   {group.items.map((item) => (
@@ -161,7 +161,7 @@ export function AppSidebar() {
                         <NavLink
                           to={item.url}
                           end={item.url === '/'}
-                          className="flex items-center justify-center p-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent transition-colors"
+                          className="flex items-center justify-center p-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent hover:scale-105 transition-all duration-200"
                           activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary"
                         >
                           <NavIcon3D icon={item.icon} gradient={item.gradient} glow={item.glow} />
@@ -172,11 +172,10 @@ export function AppSidebar() {
                 </SidebarMenu>
               </SidebarGroupContent>
             ) : (
-              /* Expanded: collapsible groups */
               <Collapsible defaultOpen className="group/collapsible">
                 <CollapsibleTrigger className="flex items-center justify-between w-full px-3 py-1.5 text-[10px] uppercase tracking-wider font-semibold text-sidebar-foreground/50 hover:text-sidebar-foreground/70 transition-colors">
                   {t(group.label, group.labelAr)}
-                  <ChevronDown className="w-3 h-3 transition-transform group-data-[state=closed]/collapsible:rotate-[-90deg]" />
+                  <ChevronDown className="w-3 h-3 transition-transform duration-200 group-data-[state=closed]/collapsible:rotate-[-90deg]" />
                 </CollapsibleTrigger>
                 <CollapsibleContent>
                   <SidebarGroupContent>
@@ -187,11 +186,11 @@ export function AppSidebar() {
                             <NavLink
                               to={item.url}
                               end={item.url === '/'}
-                              className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent transition-colors text-[13px]"
-                              activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary"
+                              className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent hover:translate-x-1 transition-all duration-200 text-[13px] group/navitem"
+                              activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:translate-x-0"
                             >
                               <NavIcon3D icon={item.icon} gradient={item.gradient} glow={item.glow} />
-                              <span>{t(item.title, item.titleAr)}</span>
+                              <span className="group-hover/navitem:text-sidebar-accent-foreground transition-colors">{t(item.title, item.titleAr)}</span>
                             </NavLink>
                           </SidebarMenuButton>
                         </SidebarMenuItem>
@@ -208,14 +207,14 @@ export function AppSidebar() {
       <SidebarFooter className="bg-sidebar border-t border-sidebar-border p-2 space-y-1 shrink-0">
         <button
           onClick={toggle}
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent transition-colors w-full text-xs"
+          className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent hover:translate-x-0.5 transition-all duration-200 w-full text-xs"
         >
           {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
           {!collapsed && <span>{isDark ? t('Light Mode', 'الوضع الفاتح') : t('Night Mode', 'الوضع الداكن')}</span>}
         </button>
         <button
           onClick={logout}
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-destructive hover:bg-destructive/10 transition-colors w-full text-xs"
+          className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-destructive hover:bg-destructive/10 hover:translate-x-0.5 transition-all duration-200 w-full text-xs"
         >
           <LogOut className="w-3.5 h-3.5" />
           {!collapsed && <span>{t('Logout', 'تسجيل الخروج')}</span>}

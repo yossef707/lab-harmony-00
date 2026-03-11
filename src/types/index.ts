@@ -69,6 +69,8 @@ export interface LabTest {
   isProfile: boolean;
   profileTests?: string[];
   comments?: string[];
+  /** Dropdown result options for qualitative tests (e.g., Nil, Positive, Negative) */
+  resultOptions?: string[];
 }
 
 export interface RequestedTest {
@@ -110,6 +112,8 @@ export interface InventoryItem {
   unit: string;
   supplier?: string;
   lastRestocked?: string;
+  /** Link to test IDs that consume this item */
+  linkedTestIds?: string[];
 }
 
 export interface LabSettings {
@@ -122,6 +126,12 @@ export interface LabSettings {
   loginWelcomeTitle?: string;
   loginWelcomeSubtitle?: string;
   loginTagline?: string;
+  /** Report customization */
+  reportLogoPosition?: 'left' | 'center' | 'right';
+  reportHeaderFontSize?: number;
+  reportLabNameFontSize?: number;
+  reportDoctorPosition?: 'left' | 'center' | 'right';
+  printMode?: 'color' | 'bw';
 }
 
 export interface ESRTimer {

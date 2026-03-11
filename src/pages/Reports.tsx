@@ -51,7 +51,7 @@ export default function Reports() {
     <div class="header">${settings.labLogo ? `<img src="${settings.labLogo}" style="height:50px;margin-bottom:5px" />` : ''}<h1>${settings.labName} - ${t('Search Report', 'تقرير البحث')}</h1></div>
     <div class="summary"><div>${t('Patients', 'المرضى')}: <span>${uniquePatients}</span></div><div>${t('Tests', 'الفحوصات')}: <span>${totalTests}</span></div><div>${t('Revenue', 'الإيرادات')}: <span>${currSymbol} ${convertPrice(totalRevenue)}</span></div></div>
     <table><tr><th>${t('Date', 'التاريخ')}</th><th>${t('Patient', 'المريض')}</th><th>${t('Test', 'الفحص')}</th><th>${t('Result', 'النتيجة')}</th><th>${t('Unit', 'الوحدة')}</th><th>${t('Range', 'المعدل')}</th><th>${t('Flag', 'العلامة')}</th></tr>
-    ${rows.map(r => `<tr><td>${r.date}</td><td>${r.patient}</td><td>${r.test}</td><td class="${r.flag === 'high' ? 'high' : r.flag === 'low' ? 'low' : 'normal'}">${r.result} ${r.flag === 'high' ? '↑' : r.flag === 'low' ? '↓' : ''}</td><td>${r.unit}</td><td>${r.range}</td><td class="${r.flag === 'high' || r.flag === 'low' ? 'high' : 'normal'}">${r.flag === 'high' ? 'H' : r.flag === 'low' ? 'L' : r.flag === 'normal' ? 'N' : ''}</td></tr>`).join('')}
+    ${rows.map(r => `<tr><td>${r.date}</td><td>${r.patient}</td><td>${r.test}</td><td class="${r.flag === 'high' ? 'high' : r.flag === 'low' ? 'low' : 'normal'}">${r.result}</td><td>${r.unit}</td><td>${r.range}</td><td class="${r.flag === 'high' || r.flag === 'low' ? 'high' : 'normal'}" style="font-weight:bold">${r.flag === 'high' ? 'H' : r.flag === 'low' ? 'L' : r.flag === 'normal' ? 'N' : ''}</td></tr>`).join('')}
     </table><div class="footer">${settings.labName} - ${new Date().toLocaleString()}</div>
     <script>setTimeout(()=>window.print(),300)</script></body></html>`);
     w.document.close();
@@ -130,7 +130,7 @@ export default function Reports() {
                       <td className="p-3 text-muted-foreground">{ti === 0 ? new Date(v.visitDate).toLocaleDateString() : ''}</td>
                       <td className="p-3 font-medium text-foreground">{ti === 0 ? patient?.name : ''}</td>
                       <td className={`p-3 ${isProfile ? 'font-bold text-primary' : 'text-foreground'}`}>{tt.testName}</td>
-                      <td className={`p-3 font-medium ${tt.flag === 'high' || tt.flag === 'low' ? 'text-destructive' : tt.flag === 'normal' ? 'text-success' : 'text-foreground'}`}>{tt.result || '-'}{tt.flag === 'high' && ' ↑'}{tt.flag === 'low' && ' ↓'}</td>
+                      <td className={`p-3 font-medium ${tt.flag === 'high' ? 'text-destructive' : tt.flag === 'low' ? 'text-blue-600' : tt.flag === 'normal' ? 'text-success' : 'text-foreground'}`}>{tt.result || '-'}</td>
                       <td className="p-3 text-muted-foreground">{tt.unit}</td>
                       <td className="p-3 text-muted-foreground">{tt.normalRange}</td>
                       <td className="p-3">
