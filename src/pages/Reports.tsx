@@ -130,7 +130,7 @@ export default function Reports() {
                       <td className="p-3 text-muted-foreground">{ti === 0 ? new Date(v.visitDate).toLocaleDateString() : ''}</td>
                       <td className="p-3 font-medium text-foreground">{ti === 0 ? patient?.name : ''}</td>
                       <td className={`p-3 ${isProfile ? 'font-bold text-primary' : 'text-foreground'}`}>{tt.testName}</td>
-                      <td className={`p-3 font-medium ${tt.flag === 'high' || tt.flag === 'low' ? 'text-destructive' : tt.flag === 'normal' ? 'text-success' : 'text-foreground'}`}>{tt.result || '-'}{tt.flag === 'high' && ' ↑'}{tt.flag === 'low' && ' ↓'}</td>
+                      <td className={`p-3 font-medium ${tt.flag === 'high' ? 'text-destructive' : tt.flag === 'low' ? 'text-blue-600' : tt.flag === 'normal' ? 'text-success' : 'text-foreground'}`}>{tt.result || '-'}</td>
                       <td className="p-3 text-muted-foreground">{tt.unit}</td>
                       <td className="p-3 text-muted-foreground">{tt.normalRange}</td>
                       <td className="p-3">
