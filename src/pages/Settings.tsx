@@ -2,7 +2,7 @@ import React, { useState, useRef } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useTheme, ThemeColor, AppFont, AppLanguage, AppCurrency, FontWeight, FontSize } from '@/contexts/ThemeContext';
 import { useLicense } from '@/contexts/LicenseContext';
-import { Save, Upload, Palette, Type, Globe, DollarSign, Check, Download, UploadCloud, Database, AlertTriangle, Key, Shield, ShieldCheck, Copy, Monitor, LogIn, Sparkles, FileText, MessageSquare } from 'lucide-react';
+import { Save, Upload, Palette, Type, Globe, DollarSign, Check, Download, UploadCloud, Database, AlertTriangle, Key, Shield, ShieldCheck, Copy, Monitor, LogIn, Sparkles, FileText, MessageSquare, Printer, Layout } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -114,6 +114,83 @@ export default function SettingsPage() {
           </div>
         </div>
 
+        {/* Report Layout Customizer */}
+        <div className="border-t border-border pt-6">
+          <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
+            <Layout className="w-5 h-5 text-primary" /> {t('Report Layout', 'تخطيط التقرير')}
+          </h2>
+          <div className="space-y-4">
+            {/* Print Mode */}
+            <div>
+              <label className="text-sm font-medium mb-2 block flex items-center gap-2">
+                <Printer className="w-4 h-4 text-muted-foreground" />
+                {t('Print Mode', 'وضع الطباعة')}
+              </label>
+              <div className="flex gap-2">
+                {(['color', 'bw'] as const).map(mode => (
+                  <button
+                    key={mode}
+                    onClick={() => setForm(f => ({ ...f, printMode: mode }))}
+                    className={`px-4 py-2 rounded-lg border text-sm font-medium transition-all ${form.printMode === mode || (!form.printMode && mode === 'color')
+                      ? 'border-primary bg-primary/10 ring-1 ring-primary text-primary'
+                      : 'border-border hover:border-primary/40 text-foreground bg-card'}`}
+                  >
+                    {mode === 'color' ? t('🎨 Color', '🎨 ملون') : t('🖨️ Black & White', '🖨️ أبيض وأسود')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Logo Position */}
+            <div>
+              <label className="text-sm font-medium mb-2 block">{t('Logo Position in Report', 'موضع الشعار في التقرير')}</label>
+              <div className="flex gap-2">
+                {(['left', 'center', 'right'] as const).map(pos => (
+                  <button
+                    key={pos}
+                    onClick={() => setForm(f => ({ ...f, reportLogoPosition: pos }))}
+                    className={`px-4 py-2 rounded-lg border text-sm font-medium transition-all ${(form.reportLogoPosition || 'left') === pos
+                      ? 'border-primary bg-primary/10 ring-1 ring-primary text-primary'
+                      : 'border-border hover:border-primary/40 text-foreground bg-card'}`}
+                  >
+                    {pos === 'left' ? t('⬅️ Left', '⬅️ يسار') : pos === 'center' ? t('↔️ Center', '↔️ وسط') : t('➡️ Right', '➡️ يمين')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Lab Name Font Size */}
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-sm font-medium mb-1 block">{t('Lab Name Font Size (px)', 'حجم خط اسم المختبر (px)')}</label>
+                <Input type="number" value={form.reportLabNameFontSize || 28} onChange={e => setForm(f => ({ ...f, reportLabNameFontSize: Number(e.target.value) }))} min={16} max={48} />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1 block">{t('Header Font Size (px)', 'حجم خط العنوان (px)')}</label>
+                <Input type="number" value={form.reportHeaderFontSize || 28} onChange={e => setForm(f => ({ ...f, reportHeaderFontSize: Number(e.target.value) }))} min={14} max={40} />
+              </div>
+            </div>
+
+            {/* Doctor Signature Position */}
+            <div>
+              <label className="text-sm font-medium mb-2 block">{t('Doctor Signature Position', 'موضع توقيع الطبيب')}</label>
+              <div className="flex gap-2">
+                {(['left', 'center', 'right'] as const).map(pos => (
+                  <button
+                    key={pos}
+                    onClick={() => setForm(f => ({ ...f, reportDoctorPosition: pos }))}
+                    className={`px-4 py-2 rounded-lg border text-sm font-medium transition-all ${(form.reportDoctorPosition || 'right') === pos
+                      ? 'border-primary bg-primary/10 ring-1 ring-primary text-primary'
+                      : 'border-border hover:border-primary/40 text-foreground bg-card'}`}
+                  >
+                    {pos === 'left' ? t('⬅️ Left', '⬅️ يسار') : pos === 'center' ? t('↔️ Center', '↔️ وسط') : t('➡️ Right', '➡️ يمين')}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Customize Login Screen */}
         <div className="border-t border-border pt-6">
           <h2 className="font-heading font-semibold text-foreground mb-4 flex items-center gap-2">
@@ -121,7 +198,6 @@ export default function SettingsPage() {
           </h2>
           
           <div className="space-y-5">
-            {/* Welcome Title */}
             <div className="group">
               <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-amber-500" />
@@ -133,12 +209,8 @@ export default function SettingsPage() {
                 placeholder={t('e.g., Precision Diagnostics', 'مثال: تشخيصات دقيقة')}
                 className="transition-all focus:ring-2 focus:ring-primary/20"
               />
-              <p className="text-xs text-muted-foreground mt-1.5">
-                {t('Main heading displayed on the login page branding panel', 'العنوان الرئيسي المعروض في لوحة العلامة التجارية')}
-              </p>
             </div>
 
-            {/* Welcome Subtitle */}
             <div className="group">
               <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                 <FileText className="w-4 h-4 text-blue-500" />
@@ -150,12 +222,8 @@ export default function SettingsPage() {
                 placeholder={t('e.g., Access the advanced laboratory management system...', 'مثال: الوصول إلى نظام إدارة المختبر المتقدم...')}
                 className="w-full min-h-[80px] px-3 py-2 text-sm rounded-lg border border-input bg-background placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none transition-all"
               />
-              <p className="text-xs text-muted-foreground mt-1.5">
-                {t('Description text below the welcome title', 'النص الوصفي أسفل عنوان الترحيب')}
-              </p>
             </div>
 
-            {/* Login Tagline */}
             <div className="group">
               <label className="text-sm font-medium text-foreground mb-2 flex items-center gap-2">
                 <MessageSquare className="w-4 h-4 text-green-500" />
@@ -167,12 +235,8 @@ export default function SettingsPage() {
                 placeholder={t('e.g., Please enter your credentials to access the portal.', 'مثال: يرجى إدخال بيانات الاعتماد للوصول إلى البوابة.')}
                 className="transition-all focus:ring-2 focus:ring-primary/20"
               />
-              <p className="text-xs text-muted-foreground mt-1.5">
-                {t('Short instruction text above the login form', 'نص التعليمات القصير فوق نموذج تسجيل الدخول')}
-              </p>
             </div>
 
-            {/* Preview Card */}
             <div className="mt-4 p-4 rounded-xl bg-gradient-to-br from-primary/5 via-muted/30 to-accent/5 border border-border/50">
               <p className="text-xs font-medium text-muted-foreground mb-3 uppercase tracking-wider">{t('Preview', 'معاينة')}</p>
               <div className="bg-card rounded-lg p-4 shadow-sm border border-border/30">
@@ -239,7 +303,6 @@ export default function SettingsPage() {
             ))}
           </div>
 
-          {/* Font Weight */}
           <div className="mb-4">
             <label className="text-sm font-medium text-muted-foreground mb-2 block">{t('Font Weight', 'وزن الخط')}</label>
             <div className="flex gap-2 flex-wrap">
@@ -264,7 +327,6 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Font Size */}
           <div>
             <label className="text-sm font-medium text-muted-foreground mb-2 block">{t('Font Size', 'حجم الخط')}</label>
             <div className="flex gap-2 flex-wrap">
@@ -358,7 +420,6 @@ export default function SettingsPage() {
           <Database className="w-5 h-5" /> {t('Backup & Restore', 'النسخ الاحتياطي والاستعادة')}
         </h2>
 
-        {/* Data Summary */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
             { label: t('Patients', 'المرضى'), count: patients.length },
@@ -377,7 +438,6 @@ export default function SettingsPage() {
           ))}
         </div>
 
-        {/* Backup */}
         <div className="flex flex-col sm:flex-row gap-3">
           <Button
             onClick={() => {
@@ -443,7 +503,6 @@ export default function SettingsPage() {
           <Key className="w-5 h-5 text-primary" /> {t('License & Activation', 'الترخيص والتفعيل')}
         </h2>
 
-        {/* Status Badge */}
         <div className={`flex items-center gap-3 p-4 rounded-xl border ${isActivated ? 'bg-success/10 border-success/30' : trialExpired ? 'bg-destructive/10 border-destructive/30' : 'bg-warning/10 border-warning/30'}`}>
           {isActivated ? (
             <ShieldCheck className="w-6 h-6 text-success shrink-0" />
@@ -467,7 +526,6 @@ export default function SettingsPage() {
           </div>
         </div>
 
-        {/* Trial Progress Bar */}
         {isTrial && (
           <div className="space-y-1.5">
             <div className="flex justify-between text-xs text-muted-foreground">
@@ -483,7 +541,6 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {/* Device ID */}
         <div className="space-y-2">
           <label className="text-sm font-medium flex items-center gap-2">
             <Monitor className="w-4 h-4" /> {t('Device Code (Machine ID)', 'رمز الجهاز (معرف الجهاز)')}
@@ -510,7 +567,6 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        {/* Activation Key Input */}
         {!isActivated && (
           <div className="space-y-2">
             <label className="text-sm font-medium flex items-center gap-2">
@@ -540,7 +596,6 @@ export default function SettingsPage() {
           </div>
         )}
 
-        {/* Admin: Generate Key Tool */}
         <div className="border-t border-border pt-4 space-y-2">
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">{t('Admin Tool — Key Generator', 'أداة المسؤول — مولد المفاتيح')}</p>
           <div className="flex gap-2">
