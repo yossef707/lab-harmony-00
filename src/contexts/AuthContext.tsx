@@ -32,6 +32,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
+    // Force login on first app open each session
+    const sessionActive = sessionStorage.getItem('lms_session_active');
+    if (!sessionActive) {
+      localStorage.removeItem('lms_current_user');
+      return;
+    }
     const saved = localStorage.getItem('lms_current_user');
     if (saved) setUser(JSON.parse(saved));
   }, []);
