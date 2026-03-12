@@ -20,9 +20,27 @@ export default function Results() {
   const [selectedVisit, setSelectedVisit] = useState<string | null>(preVisitId);
   const [editedResults, setEditedResults] = useState<Record<string, string>>({});
   const [editedComments, setEditedComments] = useState<Record<string, string>>({});
+  const [defaultsApplied, setDefaultsApplied] = useState<string | null>(null);
 
   const visit = visits.find(v => v.id === selectedVisit);
   const patient = patients.find(p => p.id === visit?.patientId);
+
+  // Apply default values when selecting a new visit
+  useEffect(() => {
+    if (!visit || defaultsApplied === visit.id) return;
+    const defaults: Record<string, string> = {};
+    visit.tests.forEach(rt => {
+      if (rt.result) return; // already has result
+      const testDef = tests.find(tt => tt.id === rt.testId);
+      if (testDef?.defaultValue) {
+        defaults[rt.id] = testDef.defaultValue;
+      }
+    });
+    if (Object.keys(defaults).length > 0) {
+      setEditedResults(prev => ({ ...defaults, ...prev }));
+    }
+    setDefaultsApplied(visit.id);
+  }, [visit?.id]);
 
   const filteredVisits = visits
     .map(v => ({ ...v, patient: patients.find(p => p.id === v.patientId) }))
@@ -49,6 +67,11 @@ export default function Results() {
     mchc: tests.find(t => t.name === 'MCHC' && t.categoryId === 'cat-1')?.id,
   };
 
+  // INR auto-calc from PT
+  const ptTest = tests.find(t => t.name.includes('PT') && t.categoryId === 'cat-6' && !t.name.includes('aPTT'));
+  const inrTest = tests.find(t => t.name === 'INR' && t.categoryId === 'cat-6');
+  const coagProfile = tests.find(t => t.isProfile && t.categoryId === 'cat-6');
+
   // Auto-calculate MCV, MCH, MCHC when RBC/Hb/HCT change
   useEffect(() => {
     if (!visit) return;
@@ -62,21 +85,37 @@ export default function Results() {
     const rbc = getVal(cbcTestIds.rbc);
     const hb = getVal(cbcTestIds.hb);
     const hct = getVal(cbcTestIds.hct);
-    if (isNaN(rbc) || rbc <= 0) return;
-
+    
     const newEdits: Record<string, string> = {};
 
-    if (!isNaN(hct) && cbcTestIds.mcv) {
-      const mcvRt = visit.tests.find(t => t.testId === cbcTestIds.mcv);
-      if (mcvRt) newEdits[mcvRt.id] = ((hct / rbc) * 10).toFixed(1);
+    // CBC calculations
+    if (!isNaN(rbc) && rbc > 0) {
+      if (!isNaN(hct) && cbcTestIds.mcv) {
+        const mcvRt = visit.tests.find(t => t.testId === cbcTestIds.mcv);
+        if (mcvRt) newEdits[mcvRt.id] = ((hct / rbc) * 10).toFixed(1);
+      }
+      if (!isNaN(hb) && cbcTestIds.mch) {
+        const mchRt = visit.tests.find(t => t.testId === cbcTestIds.mch);
+        if (mchRt) newEdits[mchRt.id] = ((hb / rbc) * 10).toFixed(1);
+      }
+      if (!isNaN(hb) && !isNaN(hct) && hct > 0 && cbcTestIds.mchc) {
+        const mchcRt = visit.tests.find(t => t.testId === cbcTestIds.mchc);
+        if (mchcRt) newEdits[mchcRt.id] = ((hb / hct) * 100).toFixed(1);
+      }
     }
-    if (!isNaN(hb) && cbcTestIds.mch) {
-      const mchRt = visit.tests.find(t => t.testId === cbcTestIds.mch);
-      if (mchRt) newEdits[mchRt.id] = ((hb / rbc) * 10).toFixed(1);
-    }
-    if (!isNaN(hb) && !isNaN(hct) && hct > 0 && cbcTestIds.mchc) {
-      const mchcRt = visit.tests.find(t => t.testId === cbcTestIds.mchc);
-      if (mchcRt) newEdits[mchcRt.id] = ((hb / hct) * 100).toFixed(1);
+
+    // INR auto-calculation: INR = (Patient PT / Control PT) ^ ISI
+    if (ptTest && inrTest && coagProfile) {
+      const ptRt = visit.tests.find(t => t.testId === ptTest.id);
+      const inrRt = visit.tests.find(t => t.testId === inrTest.id);
+      if (ptRt && inrRt) {
+        const ptVal = parseFloat(editedResults[ptRt.id] !== undefined ? editedResults[ptRt.id] : (ptRt.result || ''));
+        const isi = coagProfile.isiValue || ptTest.isiValue || 1.0;
+        const controlPT = coagProfile.controlPT || ptTest.controlPT || 12.0;
+        if (!isNaN(ptVal) && ptVal > 0 && controlPT > 0) {
+          newEdits[inrRt.id] = Math.pow(ptVal / controlPT, isi).toFixed(2);
+        }
+      }
     }
 
     if (Object.keys(newEdits).length > 0) {
@@ -87,6 +126,7 @@ export default function Results() {
     editedResults[visit?.tests.find(t => t.testId === cbcTestIds.rbc)?.id || ''],
     editedResults[visit?.tests.find(t => t.testId === cbcTestIds.hb)?.id || ''],
     editedResults[visit?.tests.find(t => t.testId === cbcTestIds.hct)?.id || ''],
+    editedResults[visit?.tests.find(t => t.testId === ptTest?.id)?.id || ''],
   ]);
 
   const handleSaveResults = () => {
@@ -128,6 +168,7 @@ export default function Results() {
     const headerBorder = isBW ? '#000' : '#1e40af';
     const profileBg = isBW ? '#f5f5f5' : 'linear-gradient(135deg,#dbeafe,#eff6ff)';
     const profileColor = isBW ? '#000' : '#1e40af';
+    const logoHeight = settings.reportLogoHeight || 70;
 
     const groupedTests: Record<string, RequestedTest[]> = {};
     visit.tests.forEach(t => {
@@ -135,6 +176,22 @@ export default function Results() {
       const catId = test?.categoryId || 'other';
       if (!groupedTests[catId]) groupedTests[catId] = [];
       groupedTests[catId].push(t);
+    });
+
+    // Sort sub-tests by profile subTestOrder if available
+    Object.entries(groupedTests).forEach(([catId, catTests]) => {
+      const profileTest = catTests.find(t => tests.find(tt => tt.id === t.testId)?.isProfile);
+      if (profileTest) {
+        const profileDef = tests.find(tt => tt.id === profileTest.testId);
+        if (profileDef?.subTestOrder) {
+          const order = profileDef.subTestOrder;
+          catTests.sort((a, b) => {
+            if (tests.find(tt => tt.id === a.testId)?.isProfile) return -1;
+            if (tests.find(tt => tt.id === b.testId)?.isProfile) return 1;
+            return (order.indexOf(a.testId) ?? 999) - (order.indexOf(b.testId) ?? 999);
+          });
+        }
+      }
     });
 
     const headerAlign = logoPos === 'center' ? 'center' : logoPos === 'right' ? 'flex-end' : 'flex-start';
@@ -146,7 +203,7 @@ export default function Results() {
       body{font-family:${bodyFont};font-weight:${bodyWeight};font-size:${bodySize};max-width:750px;margin:0 auto;padding:20px;color:#1a1a1a;direction:${dir}}
       .header{display:flex;align-items:center;gap:20px;border-bottom:4px solid ${headerBorder};padding-bottom:18px;margin-bottom:18px;direction:${dir};flex-direction:${headerDirection};justify-content:${headerAlign}}
       .header-logo{flex-shrink:0}
-      .header-logo img{height:70px;width:auto;border-radius:8px;${isBW ? '' : 'box-shadow:0 2px 8px rgba(0,0,0,0.1)'}}
+      .header-logo img{height:${logoHeight}px;width:auto;border-radius:8px;${isBW ? '' : 'box-shadow:0 2px 8px rgba(0,0,0,0.1)'}}
       .header-info{flex:1;text-align:${logoPos === 'center' ? 'center' : isRTL ? 'right' : 'left'}}
       .header-info h1{color:${primaryColor};margin:0 0 4px 0;font-size:${labNameFontSize}px;font-weight:800;letter-spacing:-0.5px;font-family:${bodyFont}}
       .header-info .sub{font-size:12px;color:#555;margin:0;line-height:1.6}
@@ -232,32 +289,43 @@ export default function Results() {
       if (!seen.has(catId)) {
         seen.add(catId);
         const profileTest = visit.tests.find(vt => { const td = tests.find(tt => tt.id === vt.testId); return td?.categoryId === catId && td?.isProfile; });
-        groups.push({ catId, profileName: profileTest?.testName || null, tests: visit.tests.filter(vt => { const td = tests.find(tt => tt.id === vt.testId); return td?.categoryId === catId; }) });
+        const catTests = visit.tests.filter(vt => { const td = tests.find(tt => tt.id === vt.testId); return td?.categoryId === catId; });
+        
+        // Sort by subTestOrder if available
+        const profileDef = profileTest ? tests.find(tt => tt.id === profileTest.testId) : null;
+        if (profileDef?.subTestOrder) {
+          const order = profileDef.subTestOrder;
+          catTests.sort((a, b) => {
+            if (tests.find(tt => tt.id === a.testId)?.isProfile) return -1;
+            if (tests.find(tt => tt.id === b.testId)?.isProfile) return 1;
+            return (order.indexOf(a.testId) ?? 999) - (order.indexOf(b.testId) ?? 999);
+          });
+        }
+        
+        groups.push({ catId, profileName: profileTest?.testName || null, tests: catTests });
       }
     });
     return groups;
   };
 
   const testGroups = getGroupedVisitTests();
-  const statusLabel = (s: string) => s === 'completed' ? t('completed', 'مكتملة') : s === 'in_progress' ? t('in progress', 'قيد التنفيذ') : t('pending', 'معلقة');
+  const statusLabel = (s: string) => s === 'completed' ? t('✅ completed', '✅ مكتملة') : s === 'in_progress' ? t('⏳ in progress', '⏳ قيد التنفيذ') : t('pending', 'معلقة');
 
-  // Check if a test is qualitative (has resultOptions or comments but no numeric range)
   const isQualitativeTest = (testId: string) => {
     const def = tests.find(t => t.id === testId);
     if (!def) return false;
-    return (def.resultOptions && def.resultOptions.length > 0) || 
-           (def.normalMin === undefined && def.normalMax === undefined && def.comments && def.comments.length > 0);
+    return (def.resultOptions && def.resultOptions.length > 0);
   };
 
   const getResultOptions = (testId: string): string[] => {
     const def = tests.find(t => t.id === testId);
     if (!def) return [];
     if (def.resultOptions && def.resultOptions.length > 0) return def.resultOptions;
-    // For qualitative tests without explicit resultOptions, use comments as options
-    if (def.normalMin === undefined && def.normalMax === undefined && def.comments && def.comments.length > 0) {
-      return def.comments;
-    }
     return [];
+  };
+
+  const isAutoCalcField = (testId: string) => {
+    return testId === cbcTestIds.mcv || testId === cbcTestIds.mch || testId === cbcTestIds.mchc || testId === inrTest?.id;
   };
 
   return (
@@ -272,7 +340,7 @@ export default function Results() {
           </div>
           <div className="space-y-2 max-h-[70vh] overflow-auto">
             {filteredVisits.map(v => (
-              <button key={v.id} onClick={() => setSelectedVisit(v.id)} className={`w-full text-start p-3 rounded-xl border transition-all ${selectedVisit === v.id ? 'border-primary bg-primary/5 shadow-md' : 'border-border bg-card hover:border-primary/20 hover:shadow-sm'}`}>
+              <button key={v.id} onClick={() => { setSelectedVisit(v.id); setEditedResults({}); setEditedComments({}); setDefaultsApplied(null); }} className={`w-full text-start p-3 rounded-xl border transition-all ${selectedVisit === v.id ? 'border-primary bg-primary/5 shadow-md' : 'border-border bg-card hover:border-primary/20 hover:shadow-sm'}`}>
                 <div className="font-medium text-foreground text-sm">{v.patient?.name}</div>
                 <div className="text-xs text-muted-foreground">{new Date(v.visitDate).toLocaleDateString()} • {v.tests.length} {t('tests', 'فحوصات')}</div>
                 <span className={`inline-flex mt-1 px-2 py-0.5 rounded-full text-xs font-semibold ${v.status === 'completed' ? 'bg-success/10 text-success' : v.status === 'in_progress' ? 'bg-warning/10 text-warning' : 'bg-muted text-muted-foreground'}`}>{statusLabel(v.status)}</span>
@@ -288,6 +356,9 @@ export default function Results() {
                 <div>
                   <h2 className="font-heading font-semibold text-foreground">{patient.name}</h2>
                   <p className="text-sm text-muted-foreground">{new Date(visit.visitDate).toLocaleDateString()} | {t('Doctor', 'الطبيب')}: {visit.referringDoctor || '-'}</p>
+                  <span className={`inline-flex mt-1 px-2 py-0.5 rounded-full text-xs font-bold ${visit.status === 'completed' ? 'bg-success/15 text-success' : visit.status === 'in_progress' ? 'bg-warning/15 text-warning' : 'bg-muted text-muted-foreground'}`}>
+                    {statusLabel(visit.status)}
+                  </span>
                 </div>
                 <div className="flex gap-2">
                   <Button onClick={handleSaveResults} size="sm" className="gap-1 bg-success hover:bg-success/90 text-success-foreground"><Save className="w-4 h-4" /> {t('Save', 'حفظ')}</Button>
@@ -316,15 +387,9 @@ export default function Results() {
                     )}
                     {isCBC && (
                       <div className="grid grid-cols-3 gap-3 mb-3 p-3 bg-muted/30 rounded-xl border border-border/50">
-                        <div className="text-center">
-                          <CBCHistogram type="WBC" width={200} height={100} />
-                        </div>
-                        <div className="text-center">
-                          <CBCHistogram type="RBC" width={200} height={100} />
-                        </div>
-                        <div className="text-center">
-                          <CBCHistogram type="PLT" width={200} height={100} />
-                        </div>
+                        <div className="text-center"><CBCHistogram type="WBC" width={200} height={100} /></div>
+                        <div className="text-center"><CBCHistogram type="RBC" width={200} height={100} /></div>
+                        <div className="text-center"><CBCHistogram type="PLT" width={200} height={100} /></div>
                       </div>
                     )}
                     {isSemen && (
@@ -359,7 +424,7 @@ export default function Results() {
                           const currentComment = editedComments[rt.id] !== undefined ? editedComments[rt.id] : (rt.comment || '');
                           const qualitative = isQualitativeTest(rt.testId);
                           const options = getResultOptions(rt.testId);
-                          const isAutoCalc = rt.testId === cbcTestIds.mcv || rt.testId === cbcTestIds.mch || rt.testId === cbcTestIds.mchc;
+                          const isAutoCalc = isAutoCalcField(rt.testId);
                           return (
                             <tr key={rt.id} className={`border-b border-border/50 hover:bg-muted/20 transition-colors ${isAutoCalc ? 'bg-accent/5' : ''}`}>
                               <td className="p-2 font-medium text-foreground">
@@ -424,7 +489,7 @@ export default function Results() {
   );
 }
 
-/* Multi-comment selector: checkboxes for predefined + free text */
+/* Multi-comment selector */
 function CommentSelector({ predefined, currentComment, onChange, t }: { predefined: string[]; currentComment: string; onChange: (val: string) => void; t: (en: string, ar: string) => string }) {
   const [showDropdown, setShowDropdown] = useState(false);
   const [customText, setCustomText] = useState('');

@@ -1,86 +1,38 @@
 import React from 'react';
 import {
-  HeartPulse,
-  Users,
-  FlaskConical,
-  ClipboardList,
-  Stethoscope,
-  Building2,
-  Package,
-  BarChart3,
-  Wallet,
-  Settings,
-  UserCog,
-  History,
-  Timer,
-  Moon,
-  Sun,
-  LogOut,
-  Microscope,
-  FileText,
-  Activity,
-  LucideIcon,
-  ChevronDown,
-  Receipt,
+  HeartPulse, Users, FlaskConical, ClipboardList, Stethoscope,
+  Building2, Package, BarChart3, Wallet, Settings, UserCog,
+  History, Timer, Moon, Sun, LogOut, Microscope, FileText,
+  Activity, LucideIcon, ChevronDown, Receipt,
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
 import { useData } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import {
-  Sidebar,
-  SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarMenu,
-  SidebarMenuButton,
-  SidebarMenuItem,
-  SidebarFooter,
-  useSidebar,
+  Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent,
+  SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarFooter, useSidebar,
 } from '@/components/ui/sidebar';
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 
-interface NavIcon3DProps {
-  icon: LucideIcon;
-  gradient: string;
-  glow: string;
-}
+interface NavIcon3DProps { icon: LucideIcon; gradient: string; glow: string; size?: 'normal' | 'large'; }
 
-function NavIcon3D({ icon: Icon, gradient, glow }: NavIcon3DProps) {
+function NavIcon3D({ icon: Icon, gradient, glow, size = 'normal' }: NavIcon3DProps) {
+  const isLarge = size === 'large';
   return (
-    <span className={`relative grid place-items-center w-7 h-7 rounded-lg ${gradient} shadow-md transform-gpu shrink-0`}>
-      <span
-        aria-hidden
-        className={`absolute -inset-1 -z-10 rounded-xl ${glow} blur-sm opacity-50`}
-      />
-      <Icon className="relative w-3.5 h-3.5 text-white drop-shadow-sm" strokeWidth={2.25} />
+    <span className={`relative grid place-items-center ${isLarge ? 'w-9 h-9' : 'w-7 h-7'} rounded-lg ${gradient} shadow-md transform-gpu shrink-0`}>
+      <span aria-hidden className={`absolute -inset-1 -z-10 rounded-xl ${glow} blur-sm opacity-50`} />
+      <Icon className={`relative ${isLarge ? 'w-5 h-5' : 'w-3.5 h-3.5'} text-white drop-shadow-sm`} strokeWidth={2.25} />
     </span>
   );
 }
 
-interface NavItem {
-  title: string;
-  titleAr: string;
-  url: string;
-  icon: LucideIcon;
-  gradient: string;
-  glow: string;
-}
-
-interface NavGroup {
-  label: string;
-  labelAr: string;
-  items: NavItem[];
-}
+interface NavItem { title: string; titleAr: string; url: string; icon: LucideIcon; gradient: string; glow: string; }
+interface NavGroup { label: string; labelAr: string; items: NavItem[]; }
 
 const navGroups: NavGroup[] = [
   {
-    label: 'Main',
-    labelAr: 'الرئيسية',
+    label: 'Main', labelAr: 'الرئيسية',
     items: [
       { title: 'Dashboard', titleAr: 'لوحة التحكم', url: '/', icon: HeartPulse, gradient: 'bg-gradient-to-br from-rose-500 to-pink-600', glow: 'bg-rose-500/40' },
       { title: 'Patients', titleAr: 'المرضى', url: '/patients', icon: Users, gradient: 'bg-gradient-to-br from-blue-500 to-indigo-600', glow: 'bg-blue-500/40' },
@@ -88,8 +40,7 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: 'Laboratory',
-    labelAr: 'المختبر',
+    label: 'Laboratory', labelAr: 'المختبر',
     items: [
       { title: 'Test Request', titleAr: 'طلب فحص', url: '/test-request', icon: FlaskConical, gradient: 'bg-gradient-to-br from-violet-500 to-purple-600', glow: 'bg-violet-500/40' },
       { title: 'Test Management', titleAr: 'إدارة الفحوصات', url: '/test-management', icon: FlaskConical, gradient: 'bg-gradient-to-br from-cyan-500 to-sky-600', glow: 'bg-cyan-500/40' },
@@ -98,8 +49,7 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: 'Management',
-    labelAr: 'الإدارة',
+    label: 'Management', labelAr: 'الإدارة',
     items: [
       { title: 'Doctors', titleAr: 'الأطباء', url: '/doctors', icon: Stethoscope, gradient: 'bg-gradient-to-br from-teal-500 to-green-600', glow: 'bg-teal-500/40' },
       { title: 'Laboratories', titleAr: 'المختبرات', url: '/laboratories', icon: Building2, gradient: 'bg-gradient-to-br from-slate-500 to-gray-600', glow: 'bg-slate-500/40' },
@@ -109,8 +59,7 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: 'System',
-    labelAr: 'النظام',
+    label: 'System', labelAr: 'النظام',
     items: [
       { title: 'Reports', titleAr: 'التقارير', url: '/reports', icon: FileText, gradient: 'bg-gradient-to-br from-fuchsia-500 to-pink-600', glow: 'bg-fuchsia-500/40' },
       { title: 'Statistics', titleAr: 'الإحصائيات', url: '/statistics', icon: BarChart3, gradient: 'bg-gradient-to-br from-sky-500 to-blue-600', glow: 'bg-sky-500/40' },
@@ -161,10 +110,10 @@ export function AppSidebar() {
                         <NavLink
                           to={item.url}
                           end={item.url === '/'}
-                          className="flex items-center justify-center p-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent hover:scale-105 transition-all duration-200"
-                          activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary"
+                          className="flex items-center justify-center p-2 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent hover:scale-110 transition-all duration-200"
+                          activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary shadow-lg"
                         >
-                          <NavIcon3D icon={item.icon} gradient={item.gradient} glow={item.glow} />
+                          <NavIcon3D icon={item.icon} gradient={item.gradient} glow={item.glow} size="large" />
                         </NavLink>
                       </SidebarMenuButton>
                     </SidebarMenuItem>
@@ -186,8 +135,8 @@ export function AppSidebar() {
                             <NavLink
                               to={item.url}
                               end={item.url === '/'}
-                              className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent hover:translate-x-1 transition-all duration-200 text-[13px] group/navitem"
-                              activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:translate-x-0"
+                              className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent hover:translate-x-1 hover:shadow-md transition-all duration-200 text-[13px] group/navitem"
+                              activeClassName="bg-sidebar-primary text-sidebar-primary-foreground hover:bg-sidebar-primary hover:translate-x-0 shadow-lg"
                             >
                               <NavIcon3D icon={item.icon} gradient={item.gradient} glow={item.glow} />
                               <span className="group-hover/navitem:text-sidebar-accent-foreground transition-colors">{t(item.title, item.titleAr)}</span>
@@ -207,16 +156,16 @@ export function AppSidebar() {
       <SidebarFooter className="bg-sidebar border-t border-sidebar-border p-2 space-y-1 shrink-0">
         <button
           onClick={toggle}
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent hover:translate-x-0.5 transition-all duration-200 w-full text-xs"
+          className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-sidebar-foreground hover:bg-sidebar-accent hover:translate-x-0.5 hover:shadow-md transition-all duration-200 w-full text-xs"
         >
-          {isDark ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
+          {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           {!collapsed && <span>{isDark ? t('Light Mode', 'الوضع الفاتح') : t('Night Mode', 'الوضع الداكن')}</span>}
         </button>
         <button
           onClick={logout}
-          className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg text-destructive hover:bg-destructive/10 hover:translate-x-0.5 transition-all duration-200 w-full text-xs"
+          className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-destructive hover:bg-destructive/10 hover:translate-x-0.5 hover:shadow-md transition-all duration-200 w-full text-xs"
         >
-          <LogOut className="w-3.5 h-3.5" />
+          <LogOut className="w-4 h-4" />
           {!collapsed && <span>{t('Logout', 'تسجيل الخروج')}</span>}
         </button>
       </SidebarFooter>
