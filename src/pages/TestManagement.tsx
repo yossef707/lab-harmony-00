@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { LabTest, TestCategory } from '@/types';
-import { Plus, Edit2, Trash2, X, Save, Search, ChevronDown, ChevronRight, FlaskConical, Layers } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Save, Search, ChevronDown, ChevronRight, FlaskConical, Layers, ArrowUp, ArrowDown, List } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -20,11 +20,19 @@ export default function TestManagement() {
   const [inlineEditing, setInlineEditing] = useState<Record<string, Partial<LabTest>>>({});
   const [newComment, setNewComment] = useState('');
   const [newSubTestComment, setNewSubTestComment] = useState<Record<string, string>>({});
+  const [newResultOption, setNewResultOption] = useState('');
+  const [newAntibiotic, setNewAntibiotic] = useState({ abbr: '', fullName: '' });
 
   const currSymbol = currency === 'USD' ? '$' : 'SDG';
   const convertPrice = (amount: number) => currency === 'USD' ? (amount / (currencyRate || 1)).toFixed(2) : amount;
 
-  const [form, setForm] = useState({ code: '', name: '', price: '', unit: '', normalRange: '', normalMin: '', normalMax: '', categoryId: categories[0]?.id || '', isProfile: false, profileTests: [] as string[], comments: [] as string[] });
+  const [form, setForm] = useState({
+    code: '', name: '', price: '', unit: '', normalRange: '', normalMin: '', normalMax: '',
+    categoryId: categories[0]?.id || '', isProfile: false, profileTests: [] as string[],
+    comments: [] as string[], resultOptions: [] as string[], defaultValue: '',
+    antibiotics: [] as { abbr: string; fullName: string }[],
+    isiValue: '', controlPT: '',
+  });
   const [catForm, setCatForm] = useState({ name: '', color: '#3b82f6' });
 
   const q = search.trim().toLowerCase();
@@ -38,46 +46,61 @@ export default function TestManagement() {
   const filteredProfiles = profileTests.filter(matchesSearch);
   const filteredSingles = singleTests.filter(matchesSearch);
 
-  const resetForm = () => { setForm({ code: '', name: '', price: '', unit: '', normalRange: '', normalMin: '', normalMax: '', categoryId: categories[0]?.id || '', isProfile: false, profileTests: [], comments: [] }); setEditing(null); setShowForm(false); setNewComment(''); };
+  const resetForm = () => {
+    setForm({
+      code: '', name: '', price: '', unit: '', normalRange: '', normalMin: '', normalMax: '',
+      categoryId: categories[0]?.id || '', isProfile: false, profileTests: [], comments: [],
+      resultOptions: [], defaultValue: '', antibiotics: [], isiValue: '', controlPT: '',
+    });
+    setEditing(null); setShowForm(false); setNewComment(''); setNewResultOption('');
+    setNewAntibiotic({ abbr: '', fullName: '' });
+  };
 
   const handleSave = () => {
     if (!form.name || !form.price) { toast.error(t('Name and Price are required', 'الاسم والسعر مطلوبان')); return; }
-    const data = {
+    const data: any = {
       code: form.code?.trim() || undefined,
-      name: form.name,
-      price: Number(form.price),
-      unit: form.unit,
+      name: form.name, price: Number(form.price), unit: form.unit,
       normalRange: form.normalRange,
       normalMin: form.normalMin ? Number(form.normalMin) : undefined,
       normalMax: form.normalMax ? Number(form.normalMax) : undefined,
-      categoryId: form.categoryId,
-      isProfile: form.isProfile,
-      profileTests: form.profileTests,
-      comments: form.comments,
+      categoryId: form.categoryId, isProfile: form.isProfile,
+      profileTests: form.profileTests, comments: form.comments,
+      resultOptions: form.resultOptions.length > 0 ? form.resultOptions : undefined,
+      defaultValue: form.defaultValue || undefined,
+      antibiotics: form.antibiotics.length > 0 ? form.antibiotics : undefined,
+      isiValue: form.isiValue ? Number(form.isiValue) : undefined,
+      controlPT: form.controlPT ? Number(form.controlPT) : undefined,
     };
     if (editing) { updateTest({ ...editing, ...data }); toast.success(t('Test updated', 'تم تحديث الفحص')); }
-    else { addTest(data as any); toast.success(t('Test added', 'تمت إضافة الفحص')); }
+    else { addTest(data); toast.success(t('Test added', 'تمت إضافة الفحص')); }
     resetForm();
   };
 
   const handleEdit = (tt: LabTest) => {
     setForm({
-      code: tt.code || '',
-      name: tt.name,
-      price: String(tt.price),
-      unit: tt.unit,
+      code: tt.code || '', name: tt.name, price: String(tt.price), unit: tt.unit,
       normalRange: tt.normalRange,
       normalMin: tt.normalMin !== undefined ? String(tt.normalMin) : '',
       normalMax: tt.normalMax !== undefined ? String(tt.normalMax) : '',
-      categoryId: tt.categoryId,
-      isProfile: tt.isProfile,
-      profileTests: tt.profileTests || [],
-      comments: tt.comments || [],
+      categoryId: tt.categoryId, isProfile: tt.isProfile,
+      profileTests: tt.profileTests || [], comments: tt.comments || [],
+      resultOptions: tt.resultOptions || [], defaultValue: tt.defaultValue || '',
+      antibiotics: tt.antibiotics || [],
+      isiValue: tt.isiValue !== undefined ? String(tt.isiValue) : '',
+      controlPT: tt.controlPT !== undefined ? String(tt.controlPT) : '',
     });
     setEditing(tt); setShowForm(true);
   };
 
   const addCommentToForm = () => { if (newComment.trim()) { setForm(f => ({ ...f, comments: [...f.comments, newComment.trim()] })); setNewComment(''); } };
+  const addResultOptionToForm = () => { if (newResultOption.trim()) { setForm(f => ({ ...f, resultOptions: [...f.resultOptions, newResultOption.trim()] })); setNewResultOption(''); } };
+  const addAntibioticToForm = () => {
+    if (newAntibiotic.abbr.trim() && newAntibiotic.fullName.trim()) {
+      setForm(f => ({ ...f, antibiotics: [...f.antibiotics, { abbr: newAntibiotic.abbr.trim(), fullName: newAntibiotic.fullName.trim() }] }));
+      setNewAntibiotic({ abbr: '', fullName: '' });
+    }
+  };
 
   // Inline editing for sub-tests within profile view
   const startInlineEdit = (tt: LabTest) => {
@@ -120,15 +143,30 @@ export default function TestManagement() {
     }
   };
 
+  // Sub-test ordering within profile
+  const moveSubTest = (profile: LabTest, subTestId: string, direction: 'up' | 'down') => {
+    const order = profile.subTestOrder || profile.profileTests || [];
+    const idx = order.indexOf(subTestId);
+    if (idx < 0) return;
+    const newOrder = [...order];
+    if (direction === 'up' && idx > 0) {
+      [newOrder[idx - 1], newOrder[idx]] = [newOrder[idx], newOrder[idx - 1]];
+    } else if (direction === 'down' && idx < newOrder.length - 1) {
+      [newOrder[idx], newOrder[idx + 1]] = [newOrder[idx + 1], newOrder[idx]];
+    }
+    updateTest({ ...profile, subTestOrder: newOrder });
+  };
+
+  const getSubTests = (profile: LabTest) => {
+    const order = profile.subTestOrder || profile.profileTests || [];
+    return order.map(id => tests.find(tt => tt.id === id)).filter(Boolean) as LabTest[];
+  };
+
   const handleCatSave = () => {
     if (!catForm.name) { toast.error(t('Name required', 'الاسم مطلوب')); return; }
     if (editingCat) { updateCategory({ ...editingCat, ...catForm }); toast.success(t('Category updated', 'تم تحديث الفئة')); }
     else { addCategory(catForm); toast.success(t('Category added', 'تمت إضافة الفئة')); }
     setCatForm({ name: '', color: '#3b82f6' }); setEditingCat(null); setShowCatForm(false);
-  };
-
-  const getSubTests = (profile: LabTest) => {
-    return (profile.profileTests || []).map(id => tests.find(tt => tt.id === id)).filter(Boolean) as LabTest[];
   };
 
   return (
@@ -177,7 +215,6 @@ export default function TestManagement() {
           </div>
         </div>
       ) : activeTab === 'profiles' ? (
-        /* ===== PROFILES TAB - Profile with all sub-tests ===== */
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="relative max-w-md flex-1">
@@ -191,6 +228,10 @@ export default function TestManagement() {
             <TestForm
               form={form} setForm={setForm} editing={editing} newComment={newComment}
               setNewComment={setNewComment} addCommentToForm={addCommentToForm}
+              newResultOption={newResultOption} setNewResultOption={setNewResultOption}
+              addResultOptionToForm={addResultOptionToForm}
+              newAntibiotic={newAntibiotic} setNewAntibiotic={setNewAntibiotic}
+              addAntibioticToForm={addAntibioticToForm}
               handleSave={handleSave} resetForm={resetForm} categories={categories}
               tests={tests} t={t}
             />
@@ -209,7 +250,6 @@ export default function TestManagement() {
 
                 return (
                   <div key={profile.id} className="bg-card rounded-xl border border-border overflow-hidden">
-                    {/* Profile Header */}
                     <div
                       className="flex items-center justify-between p-4 cursor-pointer hover:bg-muted/30 transition-colors"
                       onClick={() => setExpandedProfile(isExpanded ? null : profile.id)}
@@ -232,7 +272,6 @@ export default function TestManagement() {
                       </div>
                     </div>
 
-                    {/* Profile Comments */}
                     {isExpanded && profile.comments && profile.comments.length > 0 && (
                       <div className="px-4 pb-2 border-t border-border/50">
                         <p className="text-xs font-medium text-muted-foreground mt-2 mb-1">{t('Profile Comments', 'تعليقات الباقة')}:</p>
@@ -257,38 +296,55 @@ export default function TestManagement() {
                       </div>
                     )}
 
-                    {/* Sub-tests Table */}
                     {isExpanded && (
                       <div className="border-t border-border">
                         <table className="w-full text-sm">
                           <thead>
                             <tr className="bg-muted/50">
-                              <th className="text-start p-2.5 ps-6 font-medium text-muted-foreground">{t('Sub-test', 'الفحص الفرعي')}</th>
+                              <th className="text-start p-2.5 ps-4 font-medium text-muted-foreground w-8">{t('Order', 'ترتيب')}</th>
+                              <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Sub-test', 'الفحص الفرعي')}</th>
                               <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Code', 'الكود')}</th>
                               <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Unit', 'الوحدة')}</th>
                               <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Normal Range', 'المعدل الطبيعي')}</th>
-                              <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Min', 'الأدنى')}</th>
-                              <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Max', 'الأقصى')}</th>
+                              <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Default', 'القيمة الافتراضية')}</th>
                               <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Price', 'السعر')}</th>
                               <th className="text-start p-2.5 font-medium text-muted-foreground">{t('Comments', 'التعليقات')}</th>
                               <th className="text-end p-2.5 font-medium text-muted-foreground">{t('Actions', 'إجراءات')}</th>
                             </tr>
                           </thead>
                           <tbody>
-                            {subTests.map(st => {
+                            {subTests.map((st, idx) => {
                               const isEditing = !!inlineEditing[st.id];
                               const ed = inlineEditing[st.id] || {};
 
                               return (
                                 <tr key={st.id} className="border-t border-border/30 hover:bg-muted/20 transition-colors">
+                                  {/* Order controls */}
+                                  <td className="p-2 ps-4">
+                                    <div className="flex flex-col gap-0.5">
+                                      <button
+                                        onClick={() => moveSubTest(profile, st.id, 'up')}
+                                        disabled={idx === 0}
+                                        className="p-0.5 rounded hover:bg-primary/10 text-primary disabled:opacity-30"
+                                      >
+                                        <ArrowUp className="w-3 h-3" />
+                                      </button>
+                                      <button
+                                        onClick={() => moveSubTest(profile, st.id, 'down')}
+                                        disabled={idx === subTests.length - 1}
+                                        className="p-0.5 rounded hover:bg-primary/10 text-primary disabled:opacity-30"
+                                      >
+                                        <ArrowDown className="w-3 h-3" />
+                                      </button>
+                                    </div>
+                                  </td>
                                   {isEditing ? (
                                     <>
-                                      <td className="p-2 ps-6"><Input value={ed.name || ''} onChange={e => updateInlineField(st.id, 'name', e.target.value)} className="h-7 text-xs" /></td>
+                                      <td className="p-2"><Input value={ed.name || ''} onChange={e => updateInlineField(st.id, 'name', e.target.value)} className="h-7 text-xs" /></td>
                                       <td className="p-2"><Input value={(ed.code as string) || ''} onChange={e => updateInlineField(st.id, 'code', e.target.value)} className="h-7 text-xs w-16 font-mono" /></td>
                                       <td className="p-2"><Input value={ed.unit || ''} onChange={e => updateInlineField(st.id, 'unit', e.target.value)} className="h-7 text-xs w-20" /></td>
                                       <td className="p-2"><Input value={ed.normalRange || ''} onChange={e => updateInlineField(st.id, 'normalRange', e.target.value)} className="h-7 text-xs w-24" /></td>
-                                      <td className="p-2"><Input type="number" value={ed.normalMin ?? ''} onChange={e => updateInlineField(st.id, 'normalMin', e.target.value ? Number(e.target.value) : undefined)} className="h-7 text-xs w-16" /></td>
-                                      <td className="p-2"><Input type="number" value={ed.normalMax ?? ''} onChange={e => updateInlineField(st.id, 'normalMax', e.target.value ? Number(e.target.value) : undefined)} className="h-7 text-xs w-16" /></td>
+                                      <td className="p-2"><Input value={ed.defaultValue || ''} onChange={e => updateInlineField(st.id, 'defaultValue', e.target.value)} className="h-7 text-xs w-20" /></td>
                                       <td className="p-2"><Input type="number" value={ed.price ?? ''} onChange={e => updateInlineField(st.id, 'price', Number(e.target.value))} className="h-7 text-xs w-16" /></td>
                                       <td className="p-2">
                                         <div className="flex flex-wrap gap-1">
@@ -313,12 +369,11 @@ export default function TestManagement() {
                                     </>
                                   ) : (
                                     <>
-                                      <td className="p-2.5 ps-6 font-medium text-foreground">{st.code ? `${st.code} - ${st.name}` : st.name}</td>
+                                      <td className="p-2.5 font-medium text-foreground">{st.code ? `${st.code} - ${st.name}` : st.name}</td>
                                       <td className="p-2.5 text-muted-foreground font-mono">{st.code || '-'}</td>
                                       <td className="p-2.5 text-muted-foreground">{st.unit || '-'}</td>
                                       <td className="p-2.5 text-muted-foreground">{st.normalRange || '-'}</td>
-                                      <td className="p-2.5 text-muted-foreground">{st.normalMin ?? '-'}</td>
-                                      <td className="p-2.5 text-muted-foreground">{st.normalMax ?? '-'}</td>
+                                      <td className="p-2.5 text-muted-foreground italic">{st.defaultValue || '-'}</td>
                                       <td className="p-2.5 text-foreground">{currSymbol} {convertPrice(st.price)}</td>
                                       <td className="p-2.5">
                                         <div className="flex flex-wrap gap-1">
@@ -350,7 +405,6 @@ export default function TestManagement() {
                             })}
                           </tbody>
                         </table>
-                        {/* Add new sub-test to this profile */}
                         <div className="p-3 bg-muted/20 border-t border-border/30">
                           <button
                             onClick={() => {
@@ -372,7 +426,6 @@ export default function TestManagement() {
           )}
         </div>
       ) : (
-        /* ===== SINGLE TESTS TAB ===== */
         <div className="space-y-4">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="relative max-w-md flex-1">
@@ -386,6 +439,10 @@ export default function TestManagement() {
             <TestForm
               form={form} setForm={setForm} editing={editing} newComment={newComment}
               setNewComment={setNewComment} addCommentToForm={addCommentToForm}
+              newResultOption={newResultOption} setNewResultOption={setNewResultOption}
+              addResultOptionToForm={addResultOptionToForm}
+              newAntibiotic={newAntibiotic} setNewAntibiotic={setNewAntibiotic}
+              addAntibioticToForm={addAntibioticToForm}
               handleSave={handleSave} resetForm={resetForm} categories={categories}
               tests={tests} t={t}
             />
@@ -400,8 +457,8 @@ export default function TestManagement() {
                     <th className="text-start p-3 font-medium text-muted-foreground">{t('Test Name', 'اسم الفحص')}</th>
                     <th className="text-start p-3 font-medium text-muted-foreground">{t('Category', 'الفئة')}</th>
                     <th className="text-start p-3 font-medium text-muted-foreground">{t('Price', 'السعر')}</th>
-                    <th className="text-start p-3 font-medium text-muted-foreground">{t('Unit', 'الوحدة')}</th>
-                    <th className="text-start p-3 font-medium text-muted-foreground">{t('Normal Range', 'المعدل الطبيعي')}</th>
+                    <th className="text-start p-3 font-medium text-muted-foreground">{t('Default', 'القيمة الافتراضية')}</th>
+                    <th className="text-start p-3 font-medium text-muted-foreground">{t('Options', 'الخيارات')}</th>
                     <th className="text-start p-3 font-medium text-muted-foreground">{t('Comments', 'التعليقات')}</th>
                     <th className="text-end p-3 font-medium text-muted-foreground">{t('Actions', 'إجراءات')}</th>
                   </tr>
@@ -415,8 +472,16 @@ export default function TestManagement() {
                         <td className="p-3 font-medium text-foreground">{tt.code ? `${tt.code} - ${tt.name}` : tt.name}</td>
                         <td className="p-3"><span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: cat?.color }}></span>{cat?.name}</span></td>
                         <td className="p-3 text-foreground">{currSymbol} {convertPrice(tt.price)}</td>
-                        <td className="p-3 text-foreground">{tt.unit || '-'}</td>
-                        <td className="p-3 text-foreground">{tt.normalRange || '-'}</td>
+                        <td className="p-3 text-muted-foreground italic">{tt.defaultValue || '-'}</td>
+                        <td className="p-3">
+                          {tt.resultOptions && tt.resultOptions.length > 0 && (
+                            <div className="flex flex-wrap gap-1">
+                              {tt.resultOptions.map((o, i) => (
+                                <span key={i} className="bg-primary/10 text-primary px-1.5 py-0.5 rounded text-[10px]">{o}</span>
+                              ))}
+                            </div>
+                          )}
+                        </td>
                         <td className="p-3">
                           <div className="flex flex-wrap gap-1">
                             {(tt.comments || []).map((c, i) => (
@@ -457,7 +522,14 @@ export default function TestManagement() {
 }
 
 /* ===== Reusable Test Form Component ===== */
-function TestForm({ form, setForm, editing, newComment, setNewComment, addCommentToForm, handleSave, resetForm, categories, tests, t }: any) {
+function TestForm({ form, setForm, editing, newComment, setNewComment, addCommentToForm,
+  newResultOption, setNewResultOption, addResultOptionToForm,
+  newAntibiotic, setNewAntibiotic, addAntibioticToForm,
+  handleSave, resetForm, categories, tests, t }: any) {
+
+  const isCoagulation = categories.find((c: TestCategory) => c.id === form.categoryId)?.name?.toLowerCase().includes('coagulation');
+  const isCultureSensitivity = form.name?.toLowerCase().includes('culture') || form.name?.toLowerCase().includes('sensitivity');
+
   return (
     <div className="bg-card rounded-xl border border-border p-6 animate-fade-in">
       <div className="flex items-center justify-between mb-4">
@@ -481,11 +553,33 @@ function TestForm({ form, setForm, editing, newComment, setNewComment, addCommen
             {categories.map((c: TestCategory) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </div>
+        <div>
+          <label className="text-sm font-medium">{t('Default Value', 'القيمة الافتراضية')}</label>
+          <Input value={form.defaultValue} onChange={(e: any) => setForm((f: any) => ({ ...f, defaultValue: e.target.value }))} placeholder={t('e.g. Nil, Non-Reactive', 'مثال: سلبي')} />
+        </div>
         <div className="flex items-center gap-2 pt-6">
           <input type="checkbox" checked={form.isProfile} onChange={(e: any) => setForm((f: any) => ({ ...f, isProfile: e.target.checked }))} id="isProfile" className="rounded" />
           <label htmlFor="isProfile" className="text-sm font-medium">{t('Is Profile Test', 'باقة فحوصات')}</label>
         </div>
       </div>
+
+      {/* ISI / Control PT for coagulation */}
+      {isCoagulation && (
+        <div className="mt-4 p-3 rounded-lg bg-accent/5 border border-accent/20">
+          <p className="text-sm font-semibold text-accent mb-2">{t('INR Calculation Settings', 'إعدادات حساب INR')}</p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-medium">{t('ISI Value', 'قيمة ISI')}</label>
+              <Input type="number" step="0.01" value={form.isiValue} onChange={(e: any) => setForm((f: any) => ({ ...f, isiValue: e.target.value }))} placeholder="1.0" />
+            </div>
+            <div>
+              <label className="text-xs font-medium">{t('Control PT (sec)', 'PT التحكم (ثانية)')}</label>
+              <Input type="number" step="0.1" value={form.controlPT} onChange={(e: any) => setForm((f: any) => ({ ...f, controlPT: e.target.value }))} placeholder="12.0" />
+            </div>
+          </div>
+        </div>
+      )}
+
       {form.isProfile && (
         <div className="mt-4">
           <label className="text-sm font-medium">{t('Sub-tests (select tests in this profile)', 'الفحوصات الفرعية (اختر الفحوصات في هذه الباقة)')}</label>
@@ -496,6 +590,48 @@ function TestForm({ form, setForm, editing, newComment, setNewComment, addCommen
           </div>
         </div>
       )}
+
+      {/* Result Options (Dropdown values) */}
+      <div className="mt-4">
+        <label className="text-sm font-medium flex items-center gap-2">
+          <List className="w-4 h-4 text-primary" />
+          {t('Result Dropdown Options', 'خيارات القائمة المنسدلة للنتيجة')}
+        </label>
+        <p className="text-xs text-muted-foreground mb-1">{t('Add options like Nil, Positive, Negative, Non-Reactive, etc.', 'أضف خيارات مثل سلبي، إيجابي، غير تفاعلي، إلخ.')}</p>
+        <div className="flex gap-2 mt-1">
+          <Input value={newResultOption} onChange={(e: any) => setNewResultOption(e.target.value)} placeholder={t('Add option...', 'إضافة خيار...')} onKeyDown={(e: any) => e.key === 'Enter' && addResultOptionToForm()} />
+          <Button variant="outline" onClick={addResultOptionToForm} size="sm">{t('Add', 'إضافة')}</Button>
+        </div>
+        <div className="flex flex-wrap gap-2 mt-2">
+          {form.resultOptions.map((o: string, i: number) => (
+            <span key={i} className="inline-flex items-center gap-1 bg-primary/10 text-primary px-2 py-1 rounded text-xs font-medium">
+              {o}
+              <button onClick={() => setForm((f: any) => ({ ...f, resultOptions: f.resultOptions.filter((_: any, j: number) => j !== i) }))}><X className="w-3 h-3" /></button>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Antibiotics for C&S */}
+      {isCultureSensitivity && (
+        <div className="mt-4 p-3 rounded-lg bg-warning/5 border border-warning/20">
+          <label className="text-sm font-semibold text-warning">{t('Antibiotic Abbreviations (C&S)', 'اختصارات المضادات الحيوية')}</label>
+          <div className="flex gap-2 mt-2">
+            <Input value={newAntibiotic.abbr} onChange={(e: any) => setNewAntibiotic((a: any) => ({ ...a, abbr: e.target.value }))} placeholder={t('Abbr (e.g. Cip)', 'الاختصار')} className="w-24" />
+            <Input value={newAntibiotic.fullName} onChange={(e: any) => setNewAntibiotic((a: any) => ({ ...a, fullName: e.target.value }))} placeholder={t('Full name (e.g. Ciprofloxacin)', 'الاسم الكامل')} className="flex-1" />
+            <Button variant="outline" onClick={addAntibioticToForm} size="sm">{t('Add', 'إضافة')}</Button>
+          </div>
+          <div className="flex flex-wrap gap-2 mt-2">
+            {form.antibiotics.map((ab: any, i: number) => (
+              <span key={i} className="inline-flex items-center gap-1 bg-warning/10 text-warning px-2 py-1 rounded text-xs font-medium">
+                <strong>{ab.abbr}</strong> → {ab.fullName}
+                <button onClick={() => setForm((f: any) => ({ ...f, antibiotics: f.antibiotics.filter((_: any, j: number) => j !== i) }))}><X className="w-3 h-3" /></button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       <div className="mt-4">
         <label className="text-sm font-medium">{t('Comments / Remarks', 'التعليقات / الملاحظات')}</label>
         <div className="flex gap-2 mt-1">

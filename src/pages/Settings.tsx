@@ -159,8 +159,8 @@ export default function SettingsPage() {
               </div>
             </div>
 
-            {/* Lab Name Font Size */}
-            <div className="grid grid-cols-2 gap-4">
+            {/* Lab Name Font Size & Logo Height */}
+            <div className="grid grid-cols-3 gap-4">
               <div>
                 <label className="text-sm font-medium mb-1 block">{t('Lab Name Font Size (px)', 'حجم خط اسم المختبر (px)')}</label>
                 <Input type="number" value={form.reportLabNameFontSize || 28} onChange={e => setForm(f => ({ ...f, reportLabNameFontSize: Number(e.target.value) }))} min={16} max={48} />
@@ -168,6 +168,10 @@ export default function SettingsPage() {
               <div>
                 <label className="text-sm font-medium mb-1 block">{t('Header Font Size (px)', 'حجم خط العنوان (px)')}</label>
                 <Input type="number" value={form.reportHeaderFontSize || 28} onChange={e => setForm(f => ({ ...f, reportHeaderFontSize: Number(e.target.value) }))} min={14} max={40} />
+              </div>
+              <div>
+                <label className="text-sm font-medium mb-1 block">{t('Logo Height in Print (px)', 'ارتفاع الشعار في الطباعة (px)')}</label>
+                <Input type="number" value={form.reportLogoHeight || 70} onChange={e => setForm(f => ({ ...f, reportLogoHeight: Number(e.target.value) }))} min={30} max={150} />
               </div>
             </div>
 

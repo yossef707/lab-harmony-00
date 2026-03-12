@@ -3,13 +3,13 @@ import { useData } from '@/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Eye, ClipboardList, Sun, Moon, Play, Square } from 'lucide-react';
+import { Search, Plus, Eye, ClipboardList, Sun, Moon, Play, Square, Edit2, X, Save, CreditCard, Banknote } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 export default function Visits() {
-  const { patients, visits, addVisit, doctors, currentShift, startShift, endShift } = useData();
+  const { patients, visits, addVisit, updateVisit, doctors, currentShift, startShift, endShift } = useData();
   const { t, currency, currencyRate } = useTheme();
   const { user: currentUser } = useAuth();
   const navigate = useNavigate();
@@ -17,6 +17,11 @@ export default function Visits() {
   const [showNew, setShowNew] = useState(false);
   const [selectedPatient, setSelectedPatient] = useState('');
   const [doctor, setDoctor] = useState('');
+  const [editingVisitId, setEditingVisitId] = useState<string | null>(null);
+  const [editShiftType, setEditShiftType] = useState<'morning' | 'evening'>('morning');
+  const [editPayment, setEditPayment] = useState<'cash' | 'bank'>('cash');
+  const [editDiscount, setEditDiscount] = useState('');
+  const [editReason, setEditReason] = useState('');
 
   const currSymbol = currency === 'USD' ? '$' : 'SDG';
   const convertPrice = (amount: number) => currency === 'USD' ? (amount / (currencyRate || 1)).toFixed(2) : amount;
@@ -29,7 +34,7 @@ export default function Visits() {
   const handleNewVisit = () => {
     if (!selectedPatient) { toast.error(t('Please select a patient', 'يرجى اختيار مريض')); return; }
     if (!currentShift) { toast.error(t('Please start a shift first', 'يرجى بدء الوردية أولاً')); return; }
-    const visit = addVisit({ patientId: selectedPatient, visitDate: new Date().toISOString(), referringDoctor: doctor, tests: [], totalAmount: 0, paid: false, status: 'pending', createdBy: currentUser?.id, createdByName: currentUser?.fullName });
+    const visit = addVisit({ patientId: selectedPatient, visitDate: new Date().toISOString(), referringDoctor: doctor, tests: [], totalAmount: 0, paid: false, status: 'pending', shiftType: currentShift.type, createdBy: currentUser?.id, createdByName: currentUser?.fullName, paymentMethod: 'cash' });
     toast.success(t('Visit created — Patient #', 'تم إنشاء الزيارة — مريض رقم #') + (visit.queueNumber || ''));
     setShowNew(false); setSelectedPatient(''); setDoctor('');
     navigate(`/test-request?visitId=${visit.id}`);
@@ -45,9 +50,34 @@ export default function Visits() {
     toast.success(t('Shift ended', 'تم إنهاء الوردية'));
   };
 
+  const startEditVisit = (v: any) => {
+    setEditingVisitId(v.id);
+    setEditShiftType(v.shiftType || 'morning');
+    setEditPayment(v.paymentMethod || 'cash');
+    setEditDiscount(v.discount ? String(v.discount) : '');
+    setEditReason('');
+  };
+
+  const saveEditVisit = () => {
+    if (!editingVisitId) return;
+    if (!editReason.trim()) { toast.error(t('Please provide a reason for the change', 'يرجى ذكر سبب التغيير')); return; }
+    const visit = visits.find(v => v.id === editingVisitId);
+    if (!visit) return;
+    const discount = parseFloat(editDiscount) || 0;
+    updateVisit({
+      ...visit,
+      shiftType: editShiftType,
+      paymentMethod: editPayment,
+      discount,
+      editReason: editReason.trim(),
+    });
+    toast.success(t('Visit updated', 'تم تحديث الزيارة'));
+    setEditingVisitId(null);
+  };
+
   const statusLabel = (s: string) => {
-    if (s === 'completed') return t('completed', 'مكتملة');
-    if (s === 'in_progress') return t('in progress', 'قيد التنفيذ');
+    if (s === 'completed') return t('✅ completed', '✅ مكتملة');
+    if (s === 'in_progress') return t('⏳ in progress', '⏳ قيد التنفيذ');
     return t('pending', 'معلقة');
   };
 
@@ -108,6 +138,62 @@ export default function Visits() {
         </div>
       )}
 
+      {/* Edit visit modal */}
+      {editingVisitId && (
+        <div className="bg-card rounded-xl border-2 border-primary/30 p-6 animate-fade-in shadow-lg">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-heading font-semibold text-primary">{t('Edit Visit', 'تعديل الزيارة')}</h2>
+            <button onClick={() => setEditingVisitId(null)}><X className="w-5 h-5 text-muted-foreground" /></button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="text-sm font-medium mb-2 block">{t('Shift Type', 'نوع الوردية')}</label>
+              <div className="flex gap-2">
+                <button onClick={() => setEditShiftType('morning')} className={`flex-1 px-4 py-2 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 transition-all ${editShiftType === 'morning' ? 'border-warning bg-warning/10 text-warning' : 'border-border text-muted-foreground'}`}>
+                  <Sun className="w-4 h-4" /> {t('Morning', 'صباحية')}
+                </button>
+                <button onClick={() => setEditShiftType('evening')} className={`flex-1 px-4 py-2 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 transition-all ${editShiftType === 'evening' ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'}`}>
+                  <Moon className="w-4 h-4" /> {t('Evening', 'مسائية')}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium mb-2 block">{t('Payment Method', 'طريقة الدفع')}</label>
+              <div className="flex gap-2">
+                <button onClick={() => setEditPayment('cash')} className={`flex-1 px-4 py-2 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 transition-all ${editPayment === 'cash' ? 'border-success bg-success/10 text-success' : 'border-border text-muted-foreground'}`}>
+                  <Banknote className="w-4 h-4" /> {t('Cash', 'نقدي')}
+                </button>
+                <button onClick={() => setEditPayment('bank')} className={`flex-1 px-4 py-2 rounded-lg border text-sm font-medium flex items-center justify-center gap-2 transition-all ${editPayment === 'bank' ? 'border-primary bg-primary/10 text-primary' : 'border-border text-muted-foreground'}`}>
+                  <CreditCard className="w-4 h-4" /> {t('Bank', 'بنكي')}
+                </button>
+              </div>
+            </div>
+            <div>
+              <label className="text-sm font-medium">{t('Discount Amount', 'مبلغ الخصم')}</label>
+              <Input type="number" value={editDiscount} onChange={e => setEditDiscount(e.target.value)} placeholder="0" />
+            </div>
+            <div>
+              <label className="text-sm font-medium">{t('Reason for Change', 'سبب التغيير')} *</label>
+              <select value={editReason} onChange={e => setEditReason(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
+                <option value="">{t('Select reason...', 'اختر السبب...')}</option>
+                <option value="Forgot to open shift">{t('Forgot to open shift', 'نسيت فتح الوردية')}</option>
+                <option value="Wrong payment method">{t('Wrong payment method', 'طريقة دفع خاطئة')}</option>
+                <option value="Patient request">{t('Patient request', 'طلب المريض')}</option>
+                <option value="Discount applied">{t('Discount applied', 'تم تطبيق خصم')}</option>
+                <option value="Other">{t('Other', 'أخرى')}</option>
+              </select>
+              {editReason === 'Other' && (
+                <Input className="mt-2" value="" onChange={e => setEditReason(e.target.value)} placeholder={t('Enter reason...', 'أدخل السبب...')} />
+              )}
+            </div>
+          </div>
+          <div className="flex gap-3 mt-4">
+            <Button onClick={saveEditVisit} className="gap-2"><Save className="w-4 h-4" /> {t('Save Changes', 'حفظ التغييرات')}</Button>
+            <Button variant="outline" onClick={() => setEditingVisitId(null)}>{t('Cancel', 'إلغاء')}</Button>
+          </div>
+        </div>
+      )}
+
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search visits...', 'بحث عن زيارة...')} className="pl-10" />
@@ -121,8 +207,8 @@ export default function Visits() {
                 <th className="text-start p-3 font-medium text-muted-foreground">#</th>
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Patient', 'المريض')}</th>
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Date', 'التاريخ')}</th>
-                <th className="text-start p-3 font-medium text-muted-foreground">{t('Doctor', 'الطبيب')}</th>
-                <th className="text-start p-3 font-medium text-muted-foreground">{t('Tests', 'الفحوصات')}</th>
+                <th className="text-start p-3 font-medium text-muted-foreground">{t('Shift', 'الوردية')}</th>
+                <th className="text-start p-3 font-medium text-muted-foreground">{t('Payment', 'الدفع')}</th>
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Status', 'الحالة')}</th>
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Total', 'المجموع')}</th>
                 <th className="text-end p-3 font-medium text-muted-foreground">{t('Actions', 'إجراءات')}</th>
@@ -131,7 +217,9 @@ export default function Visits() {
             <tbody>
               {filtered.length === 0 ? (
                 <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">{t('No visits found', 'لا توجد زيارات')}</td></tr>
-              ) : filtered.map(v => (
+              ) : filtered.map(v => {
+                const finalTotal = (v.totalAmount || 0) - (v.discount || 0);
+                return (
                 <tr key={v.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
                   <td className="p-3">
                     {v.queueNumber ? (
@@ -140,20 +228,39 @@ export default function Visits() {
                   </td>
                   <td className="p-3 font-medium text-foreground">{v.patient?.name || t('Unknown', 'غير معروف')}</td>
                   <td className="p-3 text-foreground">{new Date(v.visitDate).toLocaleDateString()}</td>
-                  <td className="p-3 text-foreground">{v.referringDoctor || '-'}</td>
-                  <td className="p-3 text-foreground">{v.tests.length}</td>
+                  <td className="p-3">
+                    {v.shiftType === 'morning' ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-warning"><Sun className="w-3 h-3" /> {t('AM', 'ص')}</span>
+                    ) : v.shiftType === 'evening' ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-medium text-primary"><Moon className="w-3 h-3" /> {t('PM', 'م')}</span>
+                    ) : '-'}
+                  </td>
+                  <td className="p-3">
+                    {v.paymentMethod === 'bank' ? (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-primary/10 text-primary"><CreditCard className="w-3 h-3" /> {t('Bank', 'بنكي')}</span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-success/10 text-success"><Banknote className="w-3 h-3" /> {t('Cash', 'نقدي')}</span>
+                    )}
+                  </td>
                   <td className="p-3">
                     <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${v.status === 'completed' ? 'bg-success/10 text-success' : v.status === 'in_progress' ? 'bg-warning/10 text-warning' : 'bg-muted text-muted-foreground'}`}>{statusLabel(v.status)}</span>
                   </td>
-                  <td className="p-3 font-medium text-foreground">{currSymbol} {convertPrice(v.totalAmount)}</td>
+                  <td className="p-3 font-medium text-foreground">
+                    {currSymbol} {convertPrice(finalTotal)}
+                    {(v.discount || 0) > 0 && (
+                      <span className="block text-[10px] text-destructive">-{currSymbol} {convertPrice(v.discount || 0)}</span>
+                    )}
+                  </td>
                   <td className="p-3 text-end">
                     <div className="flex items-center justify-end gap-2">
+                      <button onClick={() => startEditVisit(v)} className="p-1.5 rounded-md hover:bg-warning/10 text-warning" title={t('Edit visit', 'تعديل الزيارة')}><Edit2 className="w-4 h-4" /></button>
                       <button onClick={() => navigate(`/test-request?visitId=${v.id}`)} className="p-1.5 rounded-md hover:bg-primary/10 text-primary" title={t('Add tests', 'إضافة فحوصات')}><ClipboardList className="w-4 h-4" /></button>
                       <button onClick={() => navigate(`/results?visitId=${v.id}`)} className="p-1.5 rounded-md hover:bg-accent/10 text-accent" title={t('View results', 'عرض النتائج')}><Eye className="w-4 h-4" /></button>
                     </div>
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

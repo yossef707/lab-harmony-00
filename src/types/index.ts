@@ -36,8 +36,15 @@ export interface Visit {
   status: 'pending' | 'in_progress' | 'completed';
   queueNumber?: number;
   shiftId?: string;
+  shiftType?: 'morning' | 'evening';
   createdBy?: string;
   createdByName?: string;
+  /** Payment method: cash or bank */
+  paymentMethod?: 'cash' | 'bank';
+  /** Discount amount */
+  discount?: number;
+  /** Reason for editing visit */
+  editReason?: string;
 }
 
 export interface Shift {
@@ -71,6 +78,18 @@ export interface LabTest {
   comments?: string[];
   /** Dropdown result options for qualitative tests (e.g., Nil, Positive, Negative) */
   resultOptions?: string[];
+  /** Default value to pre-fill in result entry */
+  defaultValue?: string;
+  /** Ordered sub-test IDs for profile display/print order */
+  subTestOrder?: string[];
+  /** Linked inventory item IDs consumed when this test is requested */
+  linkedInventoryIds?: string[];
+  /** Antibiotic abbreviations for C&S tests [{abbr, fullName}] */
+  antibiotics?: { abbr: string; fullName: string }[];
+  /** ISI value for INR calculation (coagulation) */
+  isiValue?: number;
+  /** Control PT value for INR calculation */
+  controlPT?: number;
 }
 
 export interface RequestedTest {
@@ -132,6 +151,10 @@ export interface LabSettings {
   reportLabNameFontSize?: number;
   reportDoctorPosition?: 'left' | 'center' | 'right';
   printMode?: 'color' | 'bw';
+  /** Logo height in print (px) */
+  reportLogoHeight?: number;
+  /** Hide patient name above lab name in report header */
+  hidePatientNameInHeader?: boolean;
 }
 
 export interface ESRTimer {
