@@ -49,6 +49,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (found) {
       setUser(found);
       localStorage.setItem('lms_current_user', JSON.stringify(found));
+      sessionStorage.setItem('lms_session_active', '1');
       return true;
     }
     return false;
