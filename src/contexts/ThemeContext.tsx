@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
-export type ThemeColor = 'blue' | 'green' | 'purple' | 'teal' | 'rose' | 'amber';
+export type ThemeColor = 'blue' | 'green' | 'purple' | 'teal' | 'rose' | 'amber' | 'indigo' | 'cyan' | 'emerald';
 export type AppFont = 'inter' | 'cairo' | 'noto-sans' | 'roboto' | 'poppins' | 'tajawal';
 export type AppLanguage = 'en' | 'ar';
 export type AppCurrency = 'SDG' | 'USD';
@@ -82,7 +82,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [themeColor]);
 
   useEffect(() => {
-    // Load font
     const id = `font-link-${font}`;
     if (!document.getElementById(id)) {
       const link = document.createElement('link');
@@ -112,13 +111,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('lms_language', language);
   }, [language]);
 
-  useEffect(() => {
-    localStorage.setItem('lms_currency', currency);
-  }, [currency]);
-
-  useEffect(() => {
-    localStorage.setItem('lms_currency_rate', String(currencyRate));
-  }, [currencyRate]);
+  useEffect(() => { localStorage.setItem('lms_currency', currency); }, [currency]);
+  useEffect(() => { localStorage.setItem('lms_currency_rate', String(currencyRate)); }, [currencyRate]);
 
   const t = (en: string, ar: string) => language === 'ar' ? ar : en;
 
