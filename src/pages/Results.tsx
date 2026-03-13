@@ -2,17 +2,18 @@ import React, { useState, useEffect } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useSearchParams } from 'react-router-dom';
-import { Search, Save, Printer, FileText, ChevronDown, X } from 'lucide-react';
+import { Search, Save, Printer, FileText, ChevronDown, X, Plus } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { RequestedTest } from '@/types';
 import { CBCHistogram, generateHistogramSVG } from '@/components/CBCHistogram';
+import { playAlarmSound, getStoredAlarmSound } from '@/lib/alarmSounds';
 import spermNormal from '@/assets/sperm-normal.png';
 import spermAbnormal from '@/assets/sperm-abnormal.png';
 
 export default function Results() {
-  const { visits, patients, tests, updateVisit, settings } = useData();
+  const { visits, patients, tests, updateVisit, settings, inventory, updateInventoryItem } = useData();
   const { t, font, fontWeight, fontSize, language } = useTheme();
   const [searchParams] = useSearchParams();
   const preVisitId = searchParams.get('visitId');
@@ -21,6 +22,8 @@ export default function Results() {
   const [editedResults, setEditedResults] = useState<Record<string, string>>({});
   const [editedComments, setEditedComments] = useState<Record<string, string>>({});
   const [defaultsApplied, setDefaultsApplied] = useState<string | null>(null);
+  // C&S antibiotic state
+  const [csData, setCsData] = useState<Record<string, { sensitive: { abbr: string; fullName: string; grade: string }[]; moderate: { abbr: string; fullName: string; grade: string }[]; resistant: { abbr: string; fullName: string; grade: string }[] }>>({});
 
   const visit = visits.find(v => v.id === selectedVisit);
   const patient = patients.find(p => p.id === visit?.patientId);
@@ -30,7 +33,7 @@ export default function Results() {
     if (!visit || defaultsApplied === visit.id) return;
     const defaults: Record<string, string> = {};
     visit.tests.forEach(rt => {
-      if (rt.result) return; // already has result
+      if (rt.result) return;
       const testDef = tests.find(tt => tt.id === rt.testId);
       if (testDef?.defaultValue) {
         defaults[rt.id] = testDef.defaultValue;
@@ -57,7 +60,7 @@ export default function Results() {
     return 'normal';
   };
 
-  // CBC auto-calculation: MCV, MCH, MCHC from RBC, Hb, HCT
+  // CBC auto-calculation IDs
   const cbcTestIds = {
     rbc: tests.find(t => t.name === 'RBC' && t.categoryId === 'cat-1')?.id,
     hb: tests.find(t => t.name.startsWith('Hemoglobin') && t.categoryId === 'cat-1')?.id,
@@ -65,6 +68,7 @@ export default function Results() {
     mcv: tests.find(t => t.name === 'MCV' && t.categoryId === 'cat-1')?.id,
     mch: tests.find(t => t.name === 'MCH' && t.categoryId === 'cat-1')?.id,
     mchc: tests.find(t => t.name === 'MCHC' && t.categoryId === 'cat-1')?.id,
+    hbPercent: tests.find(t => t.name === 'Hb%' && t.categoryId === 'cat-1')?.id,
   };
 
   // INR auto-calc from PT
@@ -72,7 +76,12 @@ export default function Results() {
   const inrTest = tests.find(t => t.name === 'INR' && t.categoryId === 'cat-6');
   const coagProfile = tests.find(t => t.isProfile && t.categoryId === 'cat-6');
 
-  // Auto-calculate MCV, MCH, MCHC when RBC/Hb/HCT change
+  // Get Hb% multiplier from CBC profile or Hb test settings
+  const cbcProfile = tests.find(t => t.isProfile && t.categoryId === 'cat-1');
+  const hbTest = cbcTestIds.hb ? tests.find(t => t.id === cbcTestIds.hb) : null;
+  const hbMultiplier = cbcProfile?.hbPercentMultiplier || hbTest?.hbPercentMultiplier || 6.8;
+
+  // Auto-calculate MCV, MCH, MCHC, Hb% when RBC/Hb/HCT change
   useEffect(() => {
     if (!visit) return;
     const getVal = (testId: string | undefined) => {
@@ -88,20 +97,32 @@ export default function Results() {
     
     const newEdits: Record<string, string> = {};
 
-    // CBC calculations
-    if (!isNaN(rbc) && rbc > 0) {
-      if (!isNaN(hct) && cbcTestIds.mcv) {
+    // CBC calculations — CORRECTED FORMULAS
+    // MCV = (HCT × 10) / RBC
+    if (!isNaN(rbc) && rbc > 0 && !isNaN(hct)) {
+      if (cbcTestIds.mcv) {
         const mcvRt = visit.tests.find(t => t.testId === cbcTestIds.mcv);
-        if (mcvRt) newEdits[mcvRt.id] = ((hct / rbc) * 10).toFixed(1);
+        if (mcvRt) newEdits[mcvRt.id] = ((hct * 10) / rbc).toFixed(1);
       }
-      if (!isNaN(hb) && cbcTestIds.mch) {
+    }
+    // MCH = (Hb × 10) / RBC
+    if (!isNaN(rbc) && rbc > 0 && !isNaN(hb)) {
+      if (cbcTestIds.mch) {
         const mchRt = visit.tests.find(t => t.testId === cbcTestIds.mch);
-        if (mchRt) newEdits[mchRt.id] = ((hb / rbc) * 10).toFixed(1);
+        if (mchRt) newEdits[mchRt.id] = ((hb * 10) / rbc).toFixed(1);
       }
-      if (!isNaN(hb) && !isNaN(hct) && hct > 0 && cbcTestIds.mchc) {
+    }
+    // MCHC = (Hb × 100) / HCT
+    if (!isNaN(hb) && !isNaN(hct) && hct > 0) {
+      if (cbcTestIds.mchc) {
         const mchcRt = visit.tests.find(t => t.testId === cbcTestIds.mchc);
-        if (mchcRt) newEdits[mchcRt.id] = ((hb / hct) * 100).toFixed(1);
+        if (mchcRt) newEdits[mchcRt.id] = ((hb * 100) / hct).toFixed(1);
       }
+    }
+    // Hb% = Hemoglobin × multiplier (6.8 or 6.7)
+    if (!isNaN(hb) && cbcTestIds.hbPercent) {
+      const hbpRt = visit.tests.find(t => t.testId === cbcTestIds.hbPercent);
+      if (hbpRt) newEdits[hbpRt.id] = (hb * hbMultiplier).toFixed(1);
     }
 
     // INR auto-calculation: INR = (Patient PT / Control PT) ^ ISI
@@ -139,9 +160,30 @@ export default function Results() {
     });
     const allDone = updatedTests.every(t => t.result);
     updateVisit({ ...visit, tests: updatedTests, status: allDone ? 'completed' : 'in_progress' });
+
+    // Check inventory for low stock
+    visit.tests.forEach(rt => {
+      const testDef = tests.find(tt => tt.id === rt.testId);
+      if (testDef?.linkedInventoryIds) {
+        testDef.linkedInventoryIds.forEach(invId => {
+          const item = inventory.find(i => i.id === invId);
+          if (item && item.quantity <= item.minQuantity) {
+            playAlarmSound(getStoredAlarmSound());
+            toast.warning(
+              t(`⚠️ Low stock: ${item.name} (${item.quantity} ${item.unit} remaining)`, `⚠️ مخزون منخفض: ${item.name} (${item.quantity} ${item.unit} متبقي)`),
+              { duration: 8000, style: { fontWeight: 'bold', fontSize: '16px' } }
+            );
+          }
+        });
+      }
+    });
+
     setEditedResults({});
     setEditedComments({});
-    toast.success(t('✅ Results saved successfully!', '✅ تم حفظ النتائج بنجاح!'));
+    const statusMsg = allDone
+      ? t('✅ Results saved — Visit is COMPLETE', '✅ تم حفظ النتائج — الزيارة مكتملة')
+      : t('⏳ Results saved — Visit still IN PROGRESS (some tests pending)', '⏳ تم حفظ النتائج — الزيارة لا تزال قيد التنفيذ (بعض الفحوصات معلقة)');
+    toast[allDone ? 'success' : 'warning'](statusMsg, { duration: 5000, style: { fontWeight: 'bold', fontSize: '15px' } });
   };
 
   const generateReportHTML = () => {
@@ -178,7 +220,6 @@ export default function Results() {
       groupedTests[catId].push(t);
     });
 
-    // Sort sub-tests by profile subTestOrder if available
     Object.entries(groupedTests).forEach(([catId, catTests]) => {
       const profileTest = catTests.find(t => tests.find(tt => tt.id === t.testId)?.isProfile);
       if (profileTest) {
@@ -228,6 +269,7 @@ export default function Results() {
         ${settings.labPhone ? `<p class="sub">📞 ${settings.labPhone}</p>` : ''}
       </div>
     </div>
+    ${!settings.hidePatientNameInHeader ? '' : ''}
     <div class="patient-info">
       <div><span>${t('Patient', 'المريض')}:</span> ${patient.name}</div>
       <div><span>${t('Age/Gender', 'العمر/الجنس')}:</span> ${patient.age} / ${patient.gender}</div>
@@ -265,6 +307,17 @@ export default function Results() {
   };
 
   const handlePrintReport = () => {
+    if (!visit) return;
+    // Auto-mark as completed if all tests have results
+    const allDone = visit.tests.every(t => t.result || editedResults[t.id]);
+    if (allDone && visit.status !== 'completed') {
+      const updatedTests = visit.tests.map(t => ({
+        ...t,
+        result: editedResults[t.id] || t.result,
+        completedAt: t.completedAt || new Date().toISOString(),
+      }));
+      updateVisit({ ...visit, tests: updatedTests, status: 'completed' });
+    }
     const w = window.open('', '_blank', 'width=800,height=1000');
     if (!w) return;
     w.document.write(generateReportHTML() + `<script>setTimeout(()=>window.print(),300)</script></body></html>`);
@@ -291,7 +344,6 @@ export default function Results() {
         const profileTest = visit.tests.find(vt => { const td = tests.find(tt => tt.id === vt.testId); return td?.categoryId === catId && td?.isProfile; });
         const catTests = visit.tests.filter(vt => { const td = tests.find(tt => tt.id === vt.testId); return td?.categoryId === catId; });
         
-        // Sort by subTestOrder if available
         const profileDef = profileTest ? tests.find(tt => tt.id === profileTest.testId) : null;
         if (profileDef?.subTestOrder) {
           const order = profileDef.subTestOrder;
@@ -325,7 +377,47 @@ export default function Results() {
   };
 
   const isAutoCalcField = (testId: string) => {
-    return testId === cbcTestIds.mcv || testId === cbcTestIds.mch || testId === cbcTestIds.mchc || testId === inrTest?.id;
+    return testId === cbcTestIds.mcv || testId === cbcTestIds.mch || testId === cbcTestIds.mchc || testId === cbcTestIds.hbPercent || testId === inrTest?.id;
+  };
+
+  const isCultureSensitivityTest = (testId: string) => {
+    const def = tests.find(t => t.id === testId);
+    return def && (def.name.toLowerCase().includes('culture') || def.name.toLowerCase().includes('sensitivity')) && def.antibiotics && def.antibiotics.length > 0;
+  };
+
+  const getAntibiotics = (testId: string) => {
+    const def = tests.find(t => t.id === testId);
+    return def?.antibiotics || [];
+  };
+
+  // Add antibiotic to C&S category
+  const addToCsCategory = (rtId: string, category: 'sensitive' | 'moderate' | 'resistant', ab: { abbr: string; fullName: string }) => {
+    setCsData(prev => {
+      const current = prev[rtId] || { sensitive: [], moderate: [], resistant: [] };
+      const exists = current[category].some(a => a.abbr === ab.abbr);
+      if (exists) return prev;
+      return { ...prev, [rtId]: { ...current, [category]: [...current[category], { ...ab, grade: '' }] } };
+    });
+  };
+
+  const updateCsGrade = (rtId: string, category: 'sensitive' | 'moderate' | 'resistant', abbr: string, grade: string) => {
+    setCsData(prev => {
+      const current = prev[rtId] || { sensitive: [], moderate: [], resistant: [] };
+      return {
+        ...prev,
+        [rtId]: {
+          ...current,
+          [category]: current[category].map(a => a.abbr === abbr ? { ...a, grade } : a),
+        },
+      };
+    });
+  };
+
+  const removeCsAntibiotic = (rtId: string, category: 'sensitive' | 'moderate' | 'resistant', abbr: string) => {
+    setCsData(prev => {
+      const current = prev[rtId] || { sensitive: [], moderate: [], resistant: [] };
+      return { ...prev, [rtId]: { ...current, [category]: current[category].filter(a => a.abbr !== abbr) } };
+    });
   };
 
   return (
@@ -340,10 +432,10 @@ export default function Results() {
           </div>
           <div className="space-y-2 max-h-[70vh] overflow-auto">
             {filteredVisits.map(v => (
-              <button key={v.id} onClick={() => { setSelectedVisit(v.id); setEditedResults({}); setEditedComments({}); setDefaultsApplied(null); }} className={`w-full text-start p-3 rounded-xl border transition-all ${selectedVisit === v.id ? 'border-primary bg-primary/5 shadow-md' : 'border-border bg-card hover:border-primary/20 hover:shadow-sm'}`}>
+              <button key={v.id} onClick={() => { setSelectedVisit(v.id); setEditedResults({}); setEditedComments({}); setDefaultsApplied(null); setCsData({}); }} className={`w-full text-start p-3 rounded-xl border transition-all ${selectedVisit === v.id ? 'border-primary bg-primary/5 shadow-md' : 'border-border bg-card hover:border-primary/20 hover:shadow-sm'}`}>
                 <div className="font-medium text-foreground text-sm">{v.patient?.name}</div>
                 <div className="text-xs text-muted-foreground">{new Date(v.visitDate).toLocaleDateString()} • {v.tests.length} {t('tests', 'فحوصات')}</div>
-                <span className={`inline-flex mt-1 px-2 py-0.5 rounded-full text-xs font-semibold ${v.status === 'completed' ? 'bg-success/10 text-success' : v.status === 'in_progress' ? 'bg-warning/10 text-warning' : 'bg-muted text-muted-foreground'}`}>{statusLabel(v.status)}</span>
+                <span className={`inline-flex mt-1 px-2 py-0.5 rounded-full text-xs font-bold ${v.status === 'completed' ? 'bg-success/10 text-success' : v.status === 'in_progress' ? 'bg-warning/10 text-warning' : 'bg-muted text-muted-foreground'}`}>{statusLabel(v.status)}</span>
               </button>
             ))}
           </div>
@@ -356,7 +448,7 @@ export default function Results() {
                 <div>
                   <h2 className="font-heading font-semibold text-foreground">{patient.name}</h2>
                   <p className="text-sm text-muted-foreground">{new Date(visit.visitDate).toLocaleDateString()} | {t('Doctor', 'الطبيب')}: {visit.referringDoctor || '-'}</p>
-                  <span className={`inline-flex mt-1 px-2 py-0.5 rounded-full text-xs font-bold ${visit.status === 'completed' ? 'bg-success/15 text-success' : visit.status === 'in_progress' ? 'bg-warning/15 text-warning' : 'bg-muted text-muted-foreground'}`}>
+                  <span className={`inline-flex mt-1 px-2.5 py-1 rounded-full text-xs font-bold ${visit.status === 'completed' ? 'bg-success/15 text-success' : visit.status === 'in_progress' ? 'bg-warning/15 text-warning' : 'bg-muted text-muted-foreground'}`}>
                     {statusLabel(visit.status)}
                   </span>
                 </div>
@@ -425,50 +517,136 @@ export default function Results() {
                           const qualitative = isQualitativeTest(rt.testId);
                           const options = getResultOptions(rt.testId);
                           const isAutoCalc = isAutoCalcField(rt.testId);
+                          const isCS = isCultureSensitivityTest(rt.testId);
+                          const antibiotics = getAntibiotics(rt.testId);
                           return (
-                            <tr key={rt.id} className={`border-b border-border/50 hover:bg-muted/20 transition-colors ${isAutoCalc ? 'bg-accent/5' : ''}`}>
-                              <td className="p-2 font-medium text-foreground">
-                                {rt.testName}
-                                {isAutoCalc && <span className="ml-1 text-[10px] text-accent font-normal">⚡auto</span>}
-                              </td>
-                              <td className="p-2">
-                                {qualitative && options.length > 0 ? (
-                                  <select
-                                    value={currentResult}
-                                    onChange={e => setEditedResults(r => ({ ...r, [rt.id]: e.target.value }))}
-                                    className="h-8 text-sm w-32 rounded-md border border-input bg-background px-2"
-                                  >
-                                    <option value="">{t('Select...', 'اختر...')}</option>
-                                    <option value="Nil">Nil</option>
-                                    {options.map(opt => (
-                                      <option key={opt} value={opt}>{opt}</option>
-                                    ))}
-                                  </select>
-                                ) : (
-                                  <Input
-                                    value={currentResult}
-                                    onChange={e => setEditedResults(r => ({ ...r, [rt.id]: e.target.value }))}
-                                    className={`h-8 text-sm w-24 ${isAutoCalc ? 'bg-accent/10 border-accent/30' : ''}`}
-                                    placeholder={t('Result', 'النتيجة')}
+                            <React.Fragment key={rt.id}>
+                              <tr className={`border-b border-border/50 hover:bg-muted/20 transition-colors ${isAutoCalc ? 'bg-accent/5' : ''}`}>
+                                <td className="p-2 font-medium text-foreground">
+                                  {rt.testName}
+                                  {isAutoCalc && <span className="ml-1 text-[10px] text-accent font-normal">⚡auto</span>}
+                                </td>
+                                <td className="p-2">
+                                  {qualitative && options.length > 0 ? (
+                                    <select
+                                      value={currentResult}
+                                      onChange={e => setEditedResults(r => ({ ...r, [rt.id]: e.target.value }))}
+                                      className="h-8 text-sm w-32 rounded-md border border-input bg-background px-2"
+                                    >
+                                      <option value="">{t('Select...', 'اختر...')}</option>
+                                      <option value="Nil">Nil</option>
+                                      {options.map(opt => (
+                                        <option key={opt} value={opt}>{opt}</option>
+                                      ))}
+                                    </select>
+                                  ) : (
+                                    <Input
+                                      value={currentResult}
+                                      onChange={e => setEditedResults(r => ({ ...r, [rt.id]: e.target.value }))}
+                                      className={`h-8 text-sm w-24 ${isAutoCalc ? 'bg-accent/10 border-accent/30' : ''}`}
+                                      placeholder={t('Result', 'النتيجة')}
+                                    />
+                                  )}
+                                </td>
+                                <td className="p-2 text-muted-foreground">{rt.unit}</td>
+                                <td className="p-2 text-muted-foreground">{rt.normalRange}</td>
+                                <td className="p-2">
+                                  {flag === 'high' && <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-destructive/15 text-destructive">H</span>}
+                                  {flag === 'low' && <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-500/15 text-blue-600">L</span>}
+                                  {flag === 'normal' && <span className="text-success font-semibold text-xs">N</span>}
+                                </td>
+                                <td className="p-2">
+                                  <CommentSelector
+                                    predefined={testDef?.comments || []}
+                                    currentComment={currentComment}
+                                    onChange={(val) => setEditedComments(c => ({ ...c, [rt.id]: val }))}
+                                    t={t}
                                   />
-                                )}
-                              </td>
-                              <td className="p-2 text-muted-foreground">{rt.unit}</td>
-                              <td className="p-2 text-muted-foreground">{rt.normalRange}</td>
-                              <td className="p-2">
-                                {flag === 'high' && <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-destructive/15 text-destructive">H</span>}
-                                {flag === 'low' && <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-blue-500/15 text-blue-600">L</span>}
-                                {flag === 'normal' && <span className="text-success font-semibold text-xs">N</span>}
-                              </td>
-                              <td className="p-2">
-                                <CommentSelector
-                                  predefined={testDef?.comments || []}
-                                  currentComment={currentComment}
-                                  onChange={(val) => setEditedComments(c => ({ ...c, [rt.id]: val }))}
-                                  t={t}
-                                />
-                              </td>
-                            </tr>
+                                </td>
+                              </tr>
+                              {/* C&S Antibiotic Tables */}
+                              {isCS && (
+                                <tr>
+                                  <td colSpan={6} className="p-3 bg-muted/10">
+                                    <div className="space-y-3">
+                                      {/* Antibiotic selector dropdown */}
+                                      <div className="flex items-center gap-2 flex-wrap">
+                                        <span className="text-xs font-bold text-foreground">{t('Add Antibiotic:', 'إضافة مضاد حيوي:')}</span>
+                                        <select
+                                          className="h-8 text-sm rounded-md border border-input bg-background px-2"
+                                          onChange={e => {
+                                            const ab = antibiotics.find(a => a.abbr === e.target.value);
+                                            if (!ab) return;
+                                            // Show sub-menu to choose category
+                                          }}
+                                          value=""
+                                        >
+                                          <option value="">{t('Select abbreviation...', 'اختر الاختصار...')}</option>
+                                          {antibiotics.map(ab => (
+                                            <option key={ab.abbr} value={ab.abbr}>{ab.abbr} — {ab.fullName}</option>
+                                          ))}
+                                        </select>
+                                        {antibiotics.length > 0 && (
+                                          <div className="flex gap-1">
+                                            {(['sensitive', 'moderate', 'resistant'] as const).map(cat => (
+                                              <select
+                                                key={cat}
+                                                className="h-7 text-[11px] rounded border border-input bg-background px-1"
+                                                onChange={e => {
+                                                  const ab = antibiotics.find(a => a.abbr === e.target.value);
+                                                  if (ab) addToCsCategory(rt.id, cat, ab);
+                                                  e.target.value = '';
+                                                }}
+                                                value=""
+                                              >
+                                                <option value="">+ {cat === 'sensitive' ? t('Sensitive', 'حساس') : cat === 'moderate' ? t('Moderate', 'متوسط') : t('Resistant', 'مقاوم')}</option>
+                                                {antibiotics.map(ab => (
+                                                  <option key={ab.abbr} value={ab.abbr}>{ab.abbr}</option>
+                                                ))}
+                                              </select>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+
+                                      {/* Three tables side by side */}
+                                      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                                        {(['sensitive', 'moderate', 'resistant'] as const).map(cat => {
+                                          const items = csData[rt.id]?.[cat] || [];
+                                          const bgColor = cat === 'sensitive' ? 'bg-success/5 border-success/20' : cat === 'moderate' ? 'bg-warning/5 border-warning/20' : 'bg-destructive/5 border-destructive/20';
+                                          const titleColor = cat === 'sensitive' ? 'text-success' : cat === 'moderate' ? 'text-warning' : 'text-destructive';
+                                          return (
+                                            <div key={cat} className={`rounded-lg border p-2 ${bgColor}`}>
+                                              <p className={`text-xs font-bold ${titleColor} mb-1.5`}>
+                                                {cat === 'sensitive' ? t('Sensitive', 'حساس') : cat === 'moderate' ? t('Moderate Sensitive', 'حساسية متوسطة') : t('Resistant', 'مقاوم')}
+                                              </p>
+                                              {items.length === 0 ? (
+                                                <p className="text-[10px] text-muted-foreground italic">{t('No antibiotics added', 'لم تتم إضافة مضادات')}</p>
+                                              ) : (
+                                                <div className="space-y-1">
+                                                  {items.map(ab => (
+                                                    <div key={ab.abbr} className="flex items-center gap-1 text-[11px]">
+                                                      <button onClick={() => removeCsAntibiotic(rt.id, cat, ab.abbr)} className="text-destructive hover:text-destructive/80"><X className="w-3 h-3" /></button>
+                                                      <span className="font-medium text-foreground min-w-[80px]">{ab.fullName}</span>
+                                                      <Input
+                                                        value={ab.grade}
+                                                        onChange={e => updateCsGrade(rt.id, cat, ab.abbr, e.target.value)}
+                                                        className="h-5 text-[10px] w-16 px-1"
+                                                        placeholder="+/++/+++"
+                                                      />
+                                                    </div>
+                                                  ))}
+                                                </div>
+                                              )}
+                                            </div>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  </td>
+                                </tr>
+                              )}
+                            </React.Fragment>
                           );
                         })}
                       </tbody>
