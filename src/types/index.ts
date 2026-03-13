@@ -39,11 +39,8 @@ export interface Visit {
   shiftType?: 'morning' | 'evening';
   createdBy?: string;
   createdByName?: string;
-  /** Payment method: cash or bank */
   paymentMethod?: 'cash' | 'bank';
-  /** Discount amount */
   discount?: number;
-  /** Reason for editing visit */
   editReason?: string;
 }
 
@@ -64,7 +61,6 @@ export interface TestCategory {
 
 export interface LabTest {
   id: string;
-  /** POS quick code e.g. "1", "2" */
   code?: string;
   name: string;
   price: number;
@@ -76,20 +72,15 @@ export interface LabTest {
   isProfile: boolean;
   profileTests?: string[];
   comments?: string[];
-  /** Dropdown result options for qualitative tests (e.g., Nil, Positive, Negative) */
   resultOptions?: string[];
-  /** Default value to pre-fill in result entry */
   defaultValue?: string;
-  /** Ordered sub-test IDs for profile display/print order */
   subTestOrder?: string[];
-  /** Linked inventory item IDs consumed when this test is requested */
   linkedInventoryIds?: string[];
-  /** Antibiotic abbreviations for C&S tests [{abbr, fullName}] */
   antibiotics?: { abbr: string; fullName: string }[];
-  /** ISI value for INR calculation (coagulation) */
   isiValue?: number;
-  /** Control PT value for INR calculation */
   controlPT?: number;
+  /** Hb% multiplier: 6.7 or 6.8, user-configurable */
+  hbPercentMultiplier?: number;
 }
 
 export interface RequestedTest {
@@ -131,7 +122,6 @@ export interface InventoryItem {
   unit: string;
   supplier?: string;
   lastRestocked?: string;
-  /** Link to test IDs that consume this item */
   linkedTestIds?: string[];
 }
 
@@ -145,15 +135,12 @@ export interface LabSettings {
   loginWelcomeTitle?: string;
   loginWelcomeSubtitle?: string;
   loginTagline?: string;
-  /** Report customization */
   reportLogoPosition?: 'left' | 'center' | 'right';
   reportHeaderFontSize?: number;
   reportLabNameFontSize?: number;
   reportDoctorPosition?: 'left' | 'center' | 'right';
   printMode?: 'color' | 'bw';
-  /** Logo height in print (px) */
   reportLogoHeight?: number;
-  /** Hide patient name above lab name in report header */
   hidePatientNameInHeader?: boolean;
 }
 
@@ -181,7 +168,6 @@ export interface CBCResultRecord {
   deviceId?: string;
   deviceName?: string;
   sampleId: string;
-  /** queueNumber from the active shift (POS patient number) */
   queueNumber?: number;
   shiftId?: string;
   visitId?: string;
