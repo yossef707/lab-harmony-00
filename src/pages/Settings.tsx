@@ -17,12 +17,15 @@ export default function SettingsPage() {
   const [activationInput, setActivationInput] = useState('');
 
   const themeColors: { value: ThemeColor; label: string; color: string }[] = [
-    { value: 'blue', label: 'Blue', color: 'bg-blue-500' },
-    { value: 'green', label: 'Green', color: 'bg-green-500' },
-    { value: 'purple', label: 'Purple', color: 'bg-purple-500' },
-    { value: 'teal', label: 'Teal', color: 'bg-teal-500' },
-    { value: 'rose', label: 'Rose', color: 'bg-rose-500' },
-    { value: 'amber', label: 'Amber', color: 'bg-amber-500' },
+    { value: 'blue', label: 'Blue', color: 'bg-blue-600' },
+    { value: 'green', label: 'Green', color: 'bg-green-600' },
+    { value: 'purple', label: 'Purple', color: 'bg-purple-600' },
+    { value: 'teal', label: 'Teal', color: 'bg-teal-600' },
+    { value: 'rose', label: 'Rose', color: 'bg-rose-600' },
+    { value: 'amber', label: 'Amber', color: 'bg-amber-600' },
+    { value: 'indigo', label: 'Indigo', color: 'bg-indigo-600' },
+    { value: 'cyan', label: 'Cyan', color: 'bg-cyan-600' },
+    { value: 'emerald', label: 'Emerald', color: 'bg-emerald-600' },
   ];
 
   const fonts: { value: AppFont; label: string; sample: string }[] = [
