@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useData } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { InventoryItem } from '@/types';
-import { Plus, Edit2, Trash2, X, Save, Search, AlertTriangle, Link2, Volume2 } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Save, Search, AlertTriangle, Link2, Volume2, ArrowUpCircle, ArrowDownCircle, History } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
@@ -17,11 +17,11 @@ export default function Inventory() {
   const [form, setForm] = useState({ name: '', category: '', quantity: '', minQuantity: '', unit: '', supplier: '', linkedTestIds: [] as string[] });
   const [addQtyId, setAddQtyId] = useState<string | null>(null);
   const [addQtyAmount, setAddQtyAmount] = useState('');
+  const [showTransactions, setShowTransactions] = useState<string | null>(null);
 
   const filtered = inventory.filter(i => i.name.toLowerCase().includes(search.toLowerCase()));
   const lowStock = inventory.filter(i => i.quantity <= i.minQuantity);
 
-  // Play alarm for low stock on mount
   React.useEffect(() => {
     if (lowStock.length > 0) {
       playAlarmSound(getStoredAlarmSound());
@@ -32,13 +32,17 @@ export default function Inventory() {
 
   const handleSave = () => {
     if (!form.name || !form.quantity) { toast.error(t('Name and quantity required', 'الاسم والكمية مطلوبة')); return; }
-    const data: Omit<InventoryItem, 'id'> = { name: form.name, category: form.category, quantity: Number(form.quantity), minQuantity: Number(form.minQuantity) || 0, unit: form.unit, supplier: form.supplier, lastRestocked: new Date().toISOString(), linkedTestIds: form.linkedTestIds };
+    const qty = Number(form.quantity);
+    const data: Omit<InventoryItem, 'id'> = {
+      name: form.name, category: form.category, quantity: qty, minQuantity: Number(form.minQuantity) || 0,
+      unit: form.unit, supplier: form.supplier, lastRestocked: new Date().toISOString(),
+      linkedTestIds: form.linkedTestIds, initialQuantity: qty, transactions: [],
+    };
     if (editing) {
-      updateInventoryItem({ ...editing, ...data });
-      // Update linked tests
+      updateInventoryItem({ ...editing, ...data, initialQuantity: editing.initialQuantity || qty, transactions: editing.transactions || [] });
       tests.forEach(tt => {
         const linked = tt.linkedInventoryIds || [];
-        if (form.linkedTestIds.length > 0 && form.linkedTestIds.includes(tt.id) && !linked.includes(editing.id)) {
+        if (form.linkedTestIds.includes(tt.id) && !linked.includes(editing.id)) {
           updateTest({ ...tt, linkedInventoryIds: [...linked, editing.id] });
         }
       });
@@ -53,7 +57,19 @@ export default function Inventory() {
   const handleAddQuantity = (item: InventoryItem) => {
     const amount = Number(addQtyAmount);
     if (isNaN(amount) || amount <= 0) { toast.error(t('Enter valid quantity', 'أدخل كمية صحيحة')); return; }
-    updateInventoryItem({ ...item, quantity: item.quantity + amount, lastRestocked: new Date().toISOString() });
+    const transaction = {
+      id: crypto.randomUUID(),
+      type: 'income' as const,
+      amount,
+      reason: t('Manual restock', 'إعادة تخزين يدوية'),
+      date: new Date().toISOString(),
+    };
+    updateInventoryItem({
+      ...item,
+      quantity: item.quantity + amount,
+      lastRestocked: new Date().toISOString(),
+      transactions: [...(item.transactions || []), transaction],
+    });
     toast.success(t(`Added ${amount} to ${item.name}`, `تمت إضافة ${amount} إلى ${item.name}`));
     setAddQtyId(null);
     setAddQtyAmount('');
@@ -67,11 +83,11 @@ export default function Inventory() {
       </div>
 
       {lowStock.length > 0 && (
-        <div className="bg-destructive/10 border-2 border-destructive/30 rounded-xl p-4 flex items-start gap-3 animate-pulse">
-          <AlertTriangle className="w-6 h-6 text-destructive shrink-0 mt-0.5" />
+        <div className="bg-destructive/10 border-2 border-destructive/30 rounded-xl p-4 flex items-start gap-3">
+          <AlertTriangle className="w-6 h-6 text-destructive shrink-0 mt-0.5 animate-pulse" />
           <div>
-            <p className="font-bold text-foreground text-base">{t('⚠️ LOW STOCK ALERT!', '⚠️ تنبيه نقص المخزون!')}</p>
-            <p className="text-sm font-semibold text-destructive">{lowStock.map(i => `${i.name} (${i.quantity} ${i.unit})`).join(' • ')}</p>
+            <p className="font-extrabold text-foreground text-lg">{t('⚠️ LOW STOCK ALERT!', '⚠️ تنبيه نقص المخزون!')}</p>
+            <p className="text-sm font-bold text-destructive mt-1">{lowStock.map(i => `${i.name} (${i.quantity} ${i.unit})`).join(' • ')}</p>
           </div>
           <button onClick={() => playAlarmSound(getStoredAlarmSound())} className="shrink-0 p-2 rounded-lg hover:bg-destructive/10"><Volume2 className="w-5 h-5 text-destructive" /></button>
         </div>
@@ -89,11 +105,10 @@ export default function Inventory() {
             <div><label className="text-sm font-medium">{t('Supplier', 'المورد')}</label><Input value={form.supplier} onChange={e => setForm(f => ({ ...f, supplier: e.target.value }))} /></div>
           </div>
 
-          {/* Link to tests */}
           <div className="mt-4">
             <label className="text-sm font-medium flex items-center gap-2">
               <Link2 className="w-4 h-4 text-primary" />
-              {t('Link to Tests (auto-consume on request)', 'ربط بالفحوصات (استهلاك تلقائي عند الطلب)')}
+              {t('Link to Tests (auto-consume on result save)', 'ربط بالفحوصات (استهلاك تلقائي عند حفظ النتيجة)')}
             </label>
             <div className="flex flex-wrap gap-2 mt-2">
               {tests.filter(tt => !tt.isProfile).slice(0, 50).map(tt => (
@@ -130,7 +145,8 @@ export default function Inventory() {
               <tr className="border-b border-border bg-muted/50">
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Item', 'العنصر')}</th>
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Category', 'الفئة')}</th>
-                <th className="text-start p-3 font-medium text-muted-foreground">{t('Qty', 'الكمية')}</th>
+                <th className="text-start p-3 font-medium text-muted-foreground">{t('Initial', 'البداية')}</th>
+                <th className="text-start p-3 font-medium text-muted-foreground">{t('Current', 'الحالي')}</th>
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Min', 'الأدنى')}</th>
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Unit', 'الوحدة')}</th>
                 <th className="text-start p-3 font-medium text-muted-foreground">{t('Linked Tests', 'الفحوصات المرتبطة')}</th>
@@ -141,12 +157,17 @@ export default function Inventory() {
             <tbody>
               {filtered.map(i => {
                 const linkedTests = (i.linkedTestIds || []).map(id => tests.find(tt => tt.id === id)?.name).filter(Boolean);
+                const consumed = (i.initialQuantity || i.quantity) - i.quantity;
                 return (
                   <React.Fragment key={i.id}>
                     <tr className={`border-b border-border/50 hover:bg-muted/30 ${i.quantity <= i.minQuantity ? 'bg-destructive/5' : ''}`}>
                       <td className="p-3 font-medium text-foreground">{i.name}</td>
                       <td className="p-3 text-foreground">{i.category || '-'}</td>
-                      <td className={`p-3 font-bold ${i.quantity <= i.minQuantity ? 'text-destructive' : 'text-foreground'}`}>{i.quantity}</td>
+                      <td className="p-3 text-muted-foreground">{i.initialQuantity || i.quantity}</td>
+                      <td className={`p-3 font-bold ${i.quantity <= i.minQuantity ? 'text-destructive' : 'text-foreground'}`}>
+                        {i.quantity}
+                        {consumed > 0 && <span className="block text-[10px] text-destructive font-normal">-{consumed} {t('consumed', 'مستهلك')}</span>}
+                      </td>
                       <td className="p-3 text-muted-foreground">{i.minQuantity}</td>
                       <td className="p-3 text-foreground">{i.unit}</td>
                       <td className="p-3">
@@ -165,6 +186,7 @@ export default function Inventory() {
                       </td>
                       <td className="p-3 text-end">
                         <div className="flex items-center justify-end gap-1">
+                          <button onClick={() => setShowTransactions(showTransactions === i.id ? null : i.id)} className="p-1.5 rounded hover:bg-primary/10 text-primary" title={t('Transactions', 'المعاملات')}><History className="w-4 h-4" /></button>
                           <button onClick={() => setAddQtyId(addQtyId === i.id ? null : i.id)} className="p-1.5 rounded hover:bg-success/10 text-success" title={t('Add stock', 'إضافة مخزون')}><Plus className="w-4 h-4" /></button>
                           <button onClick={() => { setForm({ name: i.name, category: i.category, quantity: String(i.quantity), minQuantity: String(i.minQuantity), unit: i.unit, supplier: i.supplier || '', linkedTestIds: i.linkedTestIds || [] }); setEditing(i); setShowForm(true); }} className="p-1.5 rounded hover:bg-primary/10 text-primary"><Edit2 className="w-4 h-4" /></button>
                           <button onClick={() => { deleteInventoryItem(i.id); toast.success(t('Deleted', 'تم الحذف')); }} className="p-1.5 rounded hover:bg-destructive/10 text-destructive"><Trash2 className="w-4 h-4" /></button>
@@ -173,7 +195,7 @@ export default function Inventory() {
                     </tr>
                     {addQtyId === i.id && (
                       <tr className="bg-success/5">
-                        <td colSpan={8} className="p-3">
+                        <td colSpan={9} className="p-3">
                           <div className="flex items-center gap-3">
                             <span className="text-sm font-medium">{t('Add quantity to', 'إضافة كمية إلى')} {i.name}:</span>
                             <Input type="number" value={addQtyAmount} onChange={e => setAddQtyAmount(e.target.value)} className="w-24 h-8" placeholder="0" />
@@ -183,10 +205,37 @@ export default function Inventory() {
                         </td>
                       </tr>
                     )}
+                    {showTransactions === i.id && (
+                      <tr className="bg-muted/20">
+                        <td colSpan={9} className="p-3">
+                          <h4 className="text-sm font-bold mb-2">{t('Transaction History', 'سجل المعاملات')}</h4>
+                          {(i.transactions || []).length === 0 ? (
+                            <p className="text-xs text-muted-foreground">{t('No transactions yet', 'لا توجد معاملات بعد')}</p>
+                          ) : (
+                            <div className="space-y-1 max-h-40 overflow-auto">
+                              {(i.transactions || []).slice().reverse().map(tx => (
+                                <div key={tx.id} className="flex items-center gap-3 text-xs p-1.5 rounded bg-card border border-border/50">
+                                  {tx.type === 'income' ? (
+                                    <ArrowUpCircle className="w-4 h-4 text-success shrink-0" />
+                                  ) : (
+                                    <ArrowDownCircle className="w-4 h-4 text-destructive shrink-0" />
+                                  )}
+                                  <span className={`font-bold ${tx.type === 'income' ? 'text-success' : 'text-destructive'}`}>
+                                    {tx.type === 'income' ? '+' : '-'}{tx.amount}
+                                  </span>
+                                  <span className="text-muted-foreground">{tx.reason}</span>
+                                  <span className="text-muted-foreground ml-auto">{new Date(tx.date).toLocaleString()}</span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </td>
+                      </tr>
+                    )}
                   </React.Fragment>
                 );
               })}
-              {filtered.length === 0 && <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">{t('No items found', 'لا توجد عناصر')}</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={9} className="p-8 text-center text-muted-foreground">{t('No items found', 'لا توجد عناصر')}</td></tr>}
             </tbody>
           </table>
         </div>
