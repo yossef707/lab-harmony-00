@@ -3,13 +3,13 @@ import { useData } from '@/contexts/DataContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, Eye, ClipboardList, Sun, Moon, Play, Square, Edit2, X, Save, CreditCard, Banknote } from 'lucide-react';
+import { Search, Plus, Eye, ClipboardList, Sun, Moon, Play, Square, Edit2, X, Save, CreditCard, Banknote, Trash2, UserPlus, Syringe } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 
 export default function Visits() {
-  const { patients, visits, addVisit, updateVisit, doctors, currentShift, startShift, endShift } = useData();
+  const { patients, visits, addVisit, updateVisit, doctors, currentShift, startShift, endShift, tests } = useData();
   const { t, currency, currencyRate } = useTheme();
   const { user: currentUser } = useAuth();
   const navigate = useNavigate();
@@ -64,15 +64,24 @@ export default function Visits() {
     const visit = visits.find(v => v.id === editingVisitId);
     if (!visit) return;
     const discount = parseFloat(editDiscount) || 0;
-    updateVisit({
-      ...visit,
-      shiftType: editShiftType,
-      paymentMethod: editPayment,
-      discount,
-      editReason: editReason.trim(),
-    });
+    updateVisit({ ...visit, shiftType: editShiftType, paymentMethod: editPayment, discount, editReason: editReason.trim() });
     toast.success(t('Visit updated', 'تم تحديث الزيارة'));
     setEditingVisitId(null);
+  };
+
+  // Compute real status based on test results
+  const getComputedStatus = (v: typeof visits[0]) => {
+    if (v.tests.length === 0) return 'pending';
+    const nonProfileTests = v.tests.filter(t => {
+      const testDef = tests.find(tt => tt.id === t.testId);
+      return !testDef?.isProfile;
+    });
+    if (nonProfileTests.length === 0) return v.status;
+    const allDone = nonProfileTests.every(t => !!t.result);
+    const anyDone = nonProfileTests.some(t => !!t.result);
+    if (allDone) return 'completed';
+    if (anyDone) return 'in_progress';
+    return 'pending';
   };
 
   const statusLabel = (s: string) => {
@@ -138,7 +147,6 @@ export default function Visits() {
         </div>
       )}
 
-      {/* Edit visit modal */}
       {editingVisitId && (
         <div className="bg-card rounded-xl border-2 border-primary/30 p-6 animate-fade-in shadow-lg">
           <div className="flex items-center justify-between mb-4">
@@ -183,7 +191,7 @@ export default function Visits() {
                 <option value="Other">{t('Other', 'أخرى')}</option>
               </select>
               {editReason === 'Other' && (
-                <Input className="mt-2" value="" onChange={e => setEditReason(e.target.value)} placeholder={t('Enter reason...', 'أدخل السبب...')} />
+                <Input className="mt-2" onChange={e => setEditReason(e.target.value)} placeholder={t('Enter reason...', 'أدخل السبب...')} />
               )}
             </div>
           </div>
@@ -219,8 +227,9 @@ export default function Visits() {
                 <tr><td colSpan={8} className="p-8 text-center text-muted-foreground">{t('No visits found', 'لا توجد زيارات')}</td></tr>
               ) : filtered.map(v => {
                 const finalTotal = (v.totalAmount || 0) - (v.discount || 0);
+                const computedStatus = getComputedStatus(v);
                 return (
-                <tr key={v.id} className="border-b border-border/50 hover:bg-muted/30 transition-colors">
+                <tr key={v.id} className={`border-b border-border/50 hover:bg-muted/30 transition-colors ${computedStatus === 'in_progress' ? 'bg-warning/5' : ''}`}>
                   <td className="p-3">
                     {v.queueNumber ? (
                       <span className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-primary/10 text-primary font-bold text-sm">{v.queueNumber}</span>
@@ -243,7 +252,7 @@ export default function Visits() {
                     )}
                   </td>
                   <td className="p-3">
-                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${v.status === 'completed' ? 'bg-success/10 text-success' : v.status === 'in_progress' ? 'bg-warning/10 text-warning' : 'bg-muted text-muted-foreground'}`}>{statusLabel(v.status)}</span>
+                    <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${computedStatus === 'completed' ? 'bg-success/10 text-success' : computedStatus === 'in_progress' ? 'bg-warning/10 text-warning' : 'bg-muted text-muted-foreground'}`}>{statusLabel(computedStatus)}</span>
                   </td>
                   <td className="p-3 font-medium text-foreground">
                     {currSymbol} {convertPrice(finalTotal)}
@@ -252,7 +261,7 @@ export default function Visits() {
                     )}
                   </td>
                   <td className="p-3 text-end">
-                    <div className="flex items-center justify-end gap-2">
+                    <div className="flex items-center justify-end gap-1">
                       <button onClick={() => startEditVisit(v)} className="p-1.5 rounded-md hover:bg-warning/10 text-warning" title={t('Edit visit', 'تعديل الزيارة')}><Edit2 className="w-4 h-4" /></button>
                       <button onClick={() => navigate(`/test-request?visitId=${v.id}`)} className="p-1.5 rounded-md hover:bg-primary/10 text-primary" title={t('Add tests', 'إضافة فحوصات')}><ClipboardList className="w-4 h-4" /></button>
                       <button onClick={() => navigate(`/results?visitId=${v.id}`)} className="p-1.5 rounded-md hover:bg-accent/10 text-accent" title={t('View results', 'عرض النتائج')}><Eye className="w-4 h-4" /></button>

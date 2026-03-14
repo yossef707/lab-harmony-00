@@ -42,6 +42,7 @@ export interface Visit {
   paymentMethod?: 'cash' | 'bank';
   discount?: number;
   editReason?: string;
+  nursingServices?: NursingServiceRequest[];
 }
 
 export interface Shift {
@@ -79,7 +80,6 @@ export interface LabTest {
   antibiotics?: { abbr: string; fullName: string }[];
   isiValue?: number;
   controlPT?: number;
-  /** Hb% multiplier: 6.7 or 6.8, user-configurable */
   hbPercentMultiplier?: number;
 }
 
@@ -123,6 +123,33 @@ export interface InventoryItem {
   supplier?: string;
   lastRestocked?: string;
   linkedTestIds?: string[];
+  initialQuantity?: number;
+  transactions?: InventoryTransaction[];
+}
+
+export interface InventoryTransaction {
+  id: string;
+  type: 'income' | 'outcome';
+  amount: number;
+  reason: string;
+  date: string;
+  visitId?: string;
+}
+
+export interface NursingService {
+  id: string;
+  code: string;
+  name: string;
+  price: number;
+  category: string;
+}
+
+export interface NursingServiceRequest {
+  id: string;
+  serviceId: string;
+  serviceName: string;
+  price: number;
+  completedAt?: string;
 }
 
 export interface LabSettings {
@@ -142,6 +169,15 @@ export interface LabSettings {
   printMode?: 'color' | 'bw';
   reportLogoHeight?: number;
   hidePatientNameInHeader?: boolean;
+  reportColorScheme?: { header: string; footer: string; profileTitle: string };
+  navMode?: 'sidebar' | 'home';
+  sqlConnection?: {
+    serverName: string;
+    dbName: string;
+    password: string;
+    status: 'disconnected' | 'connected' | 'error';
+  };
+  sqlParameterMapping?: Record<string, string>;
 }
 
 export interface ESRTimer {
