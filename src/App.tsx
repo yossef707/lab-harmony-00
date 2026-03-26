@@ -106,7 +106,7 @@ function AppRoutes() {
   }
 
   // Check navigation mode
-  const navMode = settings.navMode || 'sidebar';
+  const navMode = settings.navMode || 'home';
 
   return (
     <Routes>

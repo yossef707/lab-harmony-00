@@ -4,7 +4,7 @@ import {
   Building2, Package, BarChart3, Wallet, Settings, UserCog,
   History, Timer, Moon, Sun, LogOut, FileText,
   Activity, LucideIcon, ChevronDown, Receipt,
-  Trash2, Info, HelpCircle, Percent, Filter
+  Trash2, Info, HelpCircle, Percent, Filter, Home
 } from 'lucide-react';
 import { NavLink } from '@/components/NavLink';
 import { useAuth } from '@/contexts/AuthContext';
@@ -23,7 +23,8 @@ const navGroups: NavGroup[] = [
   {
     label: 'Main', labelAr: 'الرئيسية',
     items: [
-      { title: 'Dashboard', titleAr: 'لوحة التحكم', url: '/', icon: HeartPulse },
+      { title: 'Home', titleAr: 'الرئيسية', url: '/home', icon: Home },
+      { title: 'Dashboard', titleAr: 'لوحة التحكم', url: '/dashboard', icon: HeartPulse },
       { title: 'Patients', titleAr: 'المرضى', url: '/patients', icon: Users },
       { title: 'Visits', titleAr: 'الزيارات', url: '/visits', icon: ClipboardList },
     ],
