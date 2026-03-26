@@ -1,5 +1,6 @@
 // Analyzer Communication Service
 // Supports Mission HA360 CBC Analyzer and extensible for other analyzers
+// Based on HA-360 3-Diff Automatic Hematology Analyzer Communication Protocol V1.0
 
 import { Analyzer, AnalyzerParameter, CBCResultRecord, CBCResultParameter } from '@/types';
 
@@ -9,7 +10,7 @@ export interface AnalyzerConfig {
   model: string;
   ipAddress: string;
   port: number;
-  protocol: 'HL7' | 'ASTM' | 'ASCII' | ' proprietary';
+  protocol: 'HL7' | 'ASTM' | 'ASCII' | 'proprietary';
   parameterMapping: Map<string, string>; // analyzer code -> test id
 }
 
@@ -19,9 +20,54 @@ export interface AnalyzerConnection {
   error?: string;
 }
 
-// Mission HA360 Parameter Codes (from protocol documentation)
-// These can be customized in settings
+// MLLP (Minimal Lower Layer Protocol) framing characters
+export const MLLP = {
+  SB: 0x0B,  // Start Block (VT - Vertical Tab)
+  EB: 0x1C,  // End Block (FS - File Separator)
+  CR: 0x0D,  // Carriage Return
+};
+
+// Mission HA360 Parameter Codes from Protocol Documentation
+// Format: 'LOINC_Code' or 'ACC_Code': testId
+// LN = LOINC coding system, ACC = ACON proprietary coding system
+export const MISSION_HA360_LOINC_CODES: Record<string, string> = {
+  // Standard LOINC codes (LN coding system)
+  '6690-2': 't-cbc-wbc',      // WBC
+  '731-0': 't-cbc-lym-abs',   // LYM# (Lymphocyte count)
+  '736-9': 't-cbc-lym',       // LYM% (Lymphocyte percent)
+  '789-8': 't-cbc-rbc',       // RBC
+  '718-7': 't-cbc-hgb',       // HGB
+  '4544-3': 't-cbc-hct',      // HCT
+  '787-2': 't-cbc-mcv',       // MCV
+  '785-6': 't-cbc-mch',       // MCH
+  '786-4': 't-cbc-mchc',      // MCHC
+  '777-3': 't-cbc-plt',       // PLT
+  '32623-1': 't-cbc-mpv',     // MPV
+  '788-0': 't-cbc-rdw-cv',    // RDW-CV
+  '21000-5': 't-cbc-rdw-sd',  // RDW-SD
+  '32207-3': 't-cbc-pdw',     // PDW
+  '30525-0': 't-cbc-age',     // Age
+};
+
+export const MISSION_HA360_ACC_CODES: Record<string, string> = {
+  // ACON proprietary codes (ACC coding system)
+  '8005': 't-cbc-mxd-abs',    // MXD# (Mixed cell count absolute)
+  '8006': 't-cbc-neut-abs',   // NEUT# (Neutrophil count absolute)
+  '8007': 't-cbc-mxd',        // MXD% (Mixed cell percent)
+  '8008': 't-cbc-neut',       // NEUT% (Neutrophil percent)
+  '8002': 't-cbc-pct',        // PCT (Plateletcrit)
+  '8003': 't-cbc-plcc',       // PLCC (Platelet large cell count)
+  '8004': 't-cbc-plcr',       // PLCR (Platelet large cell ratio)
+  '5001': 't-cbc-take-mode',  // Take Mode (O=open vial, C=close vial)
+  '5002': 't-cbc-blood-mode', // Blood Mode (W=whole blood, P=prediluted)
+  '5003': 't-cbc-ref-group',  // Ref Group (Male/Female/Child/Neonate)
+  '5004': 't-cbc-qc-level',   // QC Level (L=low, M=normal, H=high)
+  '5006': 't-cbc-remark',     // Remark
+};
+
+// Combined default parameter mapping (for backward compatibility)
 export const MISSION_HA360_DEFAULT_PARAMS: Record<string, string> = {
+  // By parameter name
   'WBC': 't-cbc-wbc',
   'RBC': 't-cbc-rbc',
   'HGB': 't-cbc-hgb',
@@ -31,33 +77,45 @@ export const MISSION_HA360_DEFAULT_PARAMS: Record<string, string> = {
   'MCHC': 't-cbc-mchc',
   'PLT': 't-cbc-plt',
   'LYM%': 't-cbc-lym',
-  'MID%': 't-cbc-mid',
-  'GRA%': 't-cbc-gra',
   'LYM#': 't-cbc-lym-abs',
-  'MID#': 't-cbc-mid-abs',
-  'GRA#': 't-cbc-gra-abs',
-  'RDW': 't-cbc-rdw',
+  'MXD%': 't-cbc-mxd',
+  'MXD#': 't-cbc-mxd-abs',
+  'NEUT%': 't-cbc-neut',
+  'NEUT#': 't-cbc-neut-abs',
+  'RDW-CV': 't-cbc-rdw-cv',
+  'RDW-SD': 't-cbc-rdw-sd',
   'MPV': 't-cbc-mpv',
+  'PDW': 't-cbc-pdw',
+  'PCT': 't-cbc-pct',
+  'PLCC': 't-cbc-plcc',
+  'PLCR': 't-cbc-plcr',
+  ...MISSION_HA360_LOINC_CODES,
+  ...MISSION_HA360_ACC_CODES,
 };
 
-// Normal ranges for flags
+// Normal ranges for flags (from protocol documentation)
 const NORMAL_RANGES: Record<string, { min: number; max: number }> = {
-  't-cbc-wbc': { min: 4.0, max: 11.0 },
-  't-cbc-rbc': { min: 4.5, max: 5.5 },
-  't-cbc-hgb': { min: 12.0, max: 17.0 },
-  't-cbc-hct': { min: 36, max: 50 },
-  't-cbc-mcv': { min: 80, max: 100 },
-  't-cbc-mch': { min: 27, max: 33 },
-  't-cbc-mchc': { min: 32, max: 36 },
-  't-cbc-plt': { min: 150, max: 400 },
-  't-cbc-lym': { min: 20, max: 40 },
-  't-cbc-mid': { min: 3, max: 10 },
-  't-cbc-gra': { min: 50, max: 70 },
-  't-cbc-lym-abs': { min: 1.0, max: 4.0 },
-  't-cbc-mid-abs': { min: 0.2, max: 0.8 },
-  't-cbc-gra-abs': { min: 2.0, max: 7.0 },
-  't-cbc-rdw': { min: 11.5, max: 14.5 },
-  't-cbc-mpv': { min: 7.5, max: 11.5 },
+  't-cbc-wbc': { min: 4.0, max: 10.0 },
+  't-cbc-rbc': { min: 4.00, max: 5.50 },
+  't-cbc-hgb': { min: 120, max: 160 },
+  't-cbc-hct': { min: 40.0, max: 54.0 },
+  't-cbc-mcv': { min: 80.0, max: 100.0 },
+  't-cbc-mch': { min: 27.0, max: 34.0 },
+  't-cbc-mchc': { min: 320, max: 360 },
+  't-cbc-plt': { min: 100, max: 300 },
+  't-cbc-lym': { min: 20.0, max: 40.0 },
+  't-cbc-mxd': { min: 3.0, max: 15.0 },
+  't-cbc-neut': { min: 50.0, max: 70.0 },
+  't-cbc-lym-abs': { min: 0.8, max: 4.0 },
+  't-cbc-mxd-abs': { min: 0.1, max: 1.5 },
+  't-cbc-neut-abs': { min: 2.0, max: 7.0 },
+  't-cbc-rdw-cv': { min: 11.0, max: 16.0 },
+  't-cbc-rdw-sd': { min: 35.0, max: 56.0 },
+  't-cbc-mpv': { min: 6.5, max: 12.0 },
+  't-cbc-pdw': { min: 9.0, max: 17.0 },
+  't-cbc-pct': { min: 0.108, max: 0.282 },
+  't-cbc-plcc': { min: 30, max: 90 },
+  't-cbc-plcr': { min: 11.0, max: 45.0 },
 };
 
 export function getFlag(testId: string, value: number): 'high' | 'low' | 'normal' {
@@ -68,47 +126,190 @@ export function getFlag(testId: string, value: number): 'high' | 'low' | 'normal
   return 'normal';
 }
 
+// MLLP framing functions
+export function wrapMLLP(message: string): Uint8Array {
+  const encoder = new TextEncoder();
+  const messageBytes = encoder.encode(message);
+  
+  const result = new Uint8Array(messageBytes.length + 3);
+  result[0] = MLLP.SB;                    // Start Block
+  result.set(messageBytes, 1);            // Message data
+  result[result.length - 2] = MLLP.EB;    // End Block
+  result[result.length - 1] = MLLP.CR;    // Carriage Return
+  
+  return result;
+}
+
+export function unwrapMLLP(data: Uint8Array): string {
+  const decoder = new TextDecoder();
+  
+  // Check for MLLP framing
+  if (data[0] !== MLLP.SB) {
+    // Not MLLP framed, return as-is
+    return decoder.decode(data);
+  }
+  
+  // Find end block
+  let endPos = data.length - 1;
+  if (data[endPos - 1] === MLLP.EB && data[endPos] === MLLP.CR) {
+    endPos = endPos - 1;
+  } else if (data[endPos] === MLLP.EB) {
+    // CR might be missing
+    endPos = endPos;
+  }
+  
+  // Extract message between SB and EB
+  return decoder.decode(data.slice(1, endPos));
+}
+
+// Escape special characters in HL7 fields
+export function escapeHL7(text: string, separators: { field: string; component: string; subcomponent: string; repetition: string; escape: string }): string {
+  return text
+    .replace(new RegExp(separators.field, 'g'), '\\F\\')
+    .replace(new RegExp(separators.component, 'g'), '\\S\\')
+    .replace(new RegExp(separators.subcomponent, 'g'), '\\T\\')
+    .replace(new RegExp(separators.repetition, 'g'), '\\R\\')
+    .replace(new RegExp(separators.escape, 'g'), '\\E\\')
+    .replace(/\r\n|\r|\n/g, '\\.br\\');
+}
+
+// Parse HL7 separators from MSH segment
+export function parseHL7Separators(mshSegment: string): { field: string; component: string; subcomponent: string; repetition: string; escape: string } {
+  // MSH segment format: MSH|^~\&|...
+  // Position 4 (after MSH|) is field separator
+  // Positions 5-8 are encoding characters: component^repetition~escape\subcomponent&
+  const fieldSep = mshSegment[3] || '|';
+  const encodingChars = mshSegment.substring(4, 9) || '^~\\&';
+  
+  return {
+    field: fieldSep,
+    component: encodingChars[0] || '^',
+    repetition: encodingChars[1] || '~',
+    escape: encodingChars[2] || '\\',
+    subcomponent: encodingChars[3] || '&',
+  };
+}
+
 // Parse HL7 message from Mission HA360
 export function parseHL7Message(message: string, parameterMapping: Record<string, string>): CBCResultParameter[] {
   const parameters: CBCResultParameter[] = [];
   
   try {
+    // Remove MLLP framing if present
+    let cleanMessage = message;
+    if (message.charCodeAt(0) === MLLP.SB) {
+      const decoder = new TextDecoder();
+      cleanMessage = unwrapMLLP(new TextEncoder().encode(message));
+    }
+    
     // HL7 message structure: MSH|... PID|... OBR|... OBX|...
-    const segments = message.split(/\r\n|\r|\n/);
+    const segments = cleanMessage.split(/\r\n|\r|\n/);
     
     let currentSampleId = '';
+    let separators = { field: '|', component: '^', subcomponent: '&', repetition: '~', escape: '\\' };
     
     for (const segment of segments) {
-      const fields = segment.split('|');
+      if (!segment.trim()) continue;
+      
+      const fields = segment.split(separators.field);
       const segmentType = fields[0];
       
-      if (segmentType === 'PID') {
-        // Patient ID
+      if (segmentType === 'MSH') {
+        // Parse separators from MSH segment
+        separators = parseHL7Separators(segment);
+      } else if (segmentType === 'PID') {
+        // Patient Identification
+        // PID|1||PatientID||PatientName||BirthDate|Gender
         currentSampleId = fields[3] || '';
+      } else if (segmentType === 'OBR') {
+        // Observation Request
+        // OBR|1||SampleID|TestCode^TestName^CodingSystem|...
+        if (fields[3] && !currentSampleId) {
+          currentSampleId = fields[3];
+        }
       } else if (segmentType === 'OBX') {
         // Observation/Result
-        const valueType = fields[2]; // NM = numeric
-        const testInfo = fields[3]; // Test ID^Test Name
-        const value = fields[5]; // Result value
-        const unit = fields[6]; // Unit
-        const refRange = fields[7]; // Reference range
+        // OBX|SeqNo|ValueType|ParamCode^ParamName^CodingSys||Value|Unit|RefRange|AbnormalFlags|||Status
         
-        if (valueType === 'NM' && testInfo && value) {
-          const [analyzerCode, testName] = testInfo.split('^');
-          const testId = parameterMapping[analyzerCode] || parameterMapping[testName];
+        const valueType = fields[2]; // ST, NM, IS, ED, etc.
+        const testInfo = fields[3] || ''; // ParamCode^ParamName^CodingSystem
+        const value = fields[5] || ''; // Result value
+        const unit = fields[6] || ''; // Unit
+        const refRange = fields[7] || ''; // Reference range
+        const abnormalFlags = fields[8] || ''; // Abnormal flags (H, L, *, etc.)
+        
+        if (!testInfo || !value) continue;
+        
+        // Parse testInfo: ID^Name^CodingSystem
+        const testParts = testInfo.split(separators.component);
+        const paramCode = testParts[0] || '';
+        const paramName = testParts[1] || '';
+        const codingSystem = testParts[2] || '';
+        
+        // Look up test ID by LOINC code, ACC code, or parameter name
+        let testId = parameterMapping[paramCode];
+        if (!testId) {
+          testId = parameterMapping[paramName];
+        }
+        
+        // Handle histogram data (ED type with Base64 encoded PNG)
+        if (valueType === 'ED' && paramCode.startsWith('9')) {
+          // Histogram data - store for later use
+          // 9005 = WBC histogram, 9053 = RBC histogram, 9113 = PLT histogram
+          parameters.push({
+            code: paramCode,
+            name: paramName || `Histogram ${paramCode}`,
+            value: value.substring(0, 50) + '...', // Truncate for display
+            unit: 'PNG Base64',
+            flag: undefined,
+            normalRange: undefined,
+            isHistogram: true,
+            histogramData: value,
+          });
+          continue;
+        }
+        
+        // Skip non-numeric types we don't handle
+        if (valueType !== 'NM' && valueType !== 'ST' && valueType !== 'IS') {
+          continue;
+        }
+        
+        if (testId) {
+          const numericValue = parseFloat(value);
           
-          if (testId) {
-            const numericValue = parseFloat(value);
-            parameters.push({
-              code: analyzerCode,
-              name: testName || analyzerCode,
-              value: value,
-              numericValue: isNaN(numericValue) ? undefined : numericValue,
-              unit: unit || '',
-              flag: isNaN(numericValue) ? undefined : getFlag(testId, numericValue),
-              normalRange: refRange,
-            });
+          // Determine flag from abnormal flags or calculate from value
+          let flag: 'high' | 'low' | 'normal' | undefined;
+          if (abnormalFlags) {
+            if (abnormalFlags.includes('H') || abnormalFlags.includes('↑')) flag = 'high';
+            else if (abnormalFlags.includes('L') || abnormalFlags.includes('↓')) flag = 'low';
+            else flag = 'normal';
+          } else if (!isNaN(numericValue)) {
+            flag = getFlag(testId, numericValue);
           }
+          
+          parameters.push({
+            code: paramCode,
+            name: paramName || paramCode,
+            value: value,
+            numericValue: isNaN(numericValue) ? undefined : numericValue,
+            unit: unit || '',
+            flag: flag,
+            normalRange: refRange || undefined,
+            codingSystem: codingSystem,
+          });
+        } else {
+          // Unknown parameter - still include with code as testId
+          const numericValue = parseFloat(value);
+          parameters.push({
+            code: paramCode,
+            name: paramName || paramCode,
+            value: value,
+            numericValue: isNaN(numericValue) ? undefined : numericValue,
+            unit: unit || '',
+            flag: undefined,
+            normalRange: refRange || undefined,
+            codingSystem: codingSystem,
+          });
         }
       }
     }
@@ -117,6 +318,22 @@ export function parseHL7Message(message: string, parameterMapping: Record<string
   }
   
   return parameters;
+}
+
+// Create HL7 ACK message for Mission HA360
+export function createACKMessage(
+  originalMessageControlId: string,
+  acknowledgementCode: 'AA' | 'AE' | 'AR' = 'AA',
+  processingId: 'P' | 'Q' = 'P'
+): string {
+  const timestamp = new Date().toISOString().replace(/[-:T.Z]/g, '').substring(0, 14);
+  
+  const message = [
+    `MSH|^~\\&|LIS||||${timestamp}||ACK^R01|${crypto.randomUUID().substring(0, 8)}|${processingId}|2.3.1||||||UNICODE`,
+    `MSA|${acknowledgementCode}|${originalMessageControlId}`,
+  ].join('\r');
+  
+  return message;
 }
 
 // Parse ASTM message (alternative protocol)
@@ -229,104 +446,118 @@ export function parseAnalyzerMessage(
 // Calculate derived values (MCH, MCHC, MCV, absolute counts)
 export function calculateDerivedValues(parameters: CBCResultParameter[]): CBCResultParameter[] {
   const paramMap = new Map<string, CBCResultParameter>();
-  parameters.forEach(p => paramMap.set(p.code, p));
+  parameters.forEach(p => {
+    // Index by code, preferring LOINC codes
+    paramMap.set(p.code, p);
+    // Also index by name for backward compatibility
+    if (p.name && p.name !== p.code) {
+      paramMap.set(p.name, p);
+    }
+  });
   
-  const getValue = (code: string): number | undefined => {
-    const p = paramMap.get(code);
-    return p?.numericValue;
+  const getValue = (codes: string[]): number | undefined => {
+    for (const code of codes) {
+      const p = paramMap.get(code);
+      if (p?.numericValue !== undefined) return p.numericValue;
+    }
+    return undefined;
   };
   
-  // MCV = (HCT * 10) / RBC
-  const rbc = getValue('RBC');
-  const hct = getValue('HCT');
-  const hgb = getValue('HGB');
-  const wbc = getValue('WBC');
+  const rbc = getValue(['789-8', 'RBC']);
+  const hct = getValue(['4544-3', 'HCT']);
+  const hgb = getValue(['718-7', 'HGB']);
+  const wbc = getValue(['6690-2', 'WBC']);
   
-  if (rbc && rbc > 0) {
-    if (hct) {
-      const mcv = (hct * 10) / rbc;
-      paramMap.set('MCV_CALC', {
-        code: 'MCV',
-        name: 'MCV',
-        value: mcv.toFixed(1),
-        numericValue: mcv,
-        unit: 'fL',
-        flag: getFlag('t-cbc-mcv', mcv),
-        normalRange: '80-100',
-      });
-    }
-    
-    if (hgb) {
-      // MCH = (HGB * 10) / RBC
-      const mch = (hgb * 10) / rbc;
-      paramMap.set('MCH_CALC', {
-        code: 'MCH',
-        name: 'MCH',
-        value: mch.toFixed(1),
-        numericValue: mch,
-        unit: 'pg',
-        flag: getFlag('t-cbc-mch', mch),
-        normalRange: '27-33',
-      });
-    }
-  }
-  
-  if (hct && hct > 0 && hgb) {
-    // MCHC = (HGB * 100) / HCT
-    const mchc = (hgb * 100) / hct;
-    paramMap.set('MCHC_CALC', {
-      code: 'MCHC',
-      name: 'MCHC',
-      value: mchc.toFixed(1),
-      numericValue: mchc,
-      unit: 'g/dL',
-      flag: getFlag('t-cbc-mchc', mchc),
-      normalRange: '32-36',
+  // MCV calculation if not provided
+  if (rbc && rbc > 0 && hct && !getValue(['787-2', 'MCV'])) {
+    const mcv = (hct * 10) / rbc;
+    paramMap.set('MCV_CALC', {
+      code: '787-2',
+      name: 'MCV',
+      value: mcv.toFixed(1),
+      numericValue: mcv,
+      unit: 'fL',
+      flag: getFlag('t-cbc-mcv', mcv),
+      normalRange: '80.0-100.0',
+      codingSystem: 'LN',
     });
   }
   
-  // Absolute values
+  // MCH calculation if not provided
+  if (rbc && rbc > 0 && hgb && !getValue(['785-6', 'MCH'])) {
+    const mch = (hgb * 10) / rbc;
+    paramMap.set('MCH_CALC', {
+      code: '785-6',
+      name: 'MCH',
+      value: mch.toFixed(1),
+      numericValue: mch,
+      unit: 'pg',
+      flag: getFlag('t-cbc-mch', mch),
+      normalRange: '27.0-34.0',
+      codingSystem: 'LN',
+    });
+  }
+  
+  // MCHC calculation if not provided
+  if (hct && hct > 0 && hgb && !getValue(['786-4', 'MCHC'])) {
+    const mchc = (hgb * 100) / hct;
+    paramMap.set('MCHC_CALC', {
+      code: '786-4',
+      name: 'MCHC',
+      value: mchc.toFixed(0),
+      numericValue: mchc,
+      unit: 'g/L',
+      flag: getFlag('t-cbc-mchc', mchc),
+      normalRange: '320-360',
+      codingSystem: 'LN',
+    });
+  }
+  
+  // Absolute values calculation
   if (wbc && wbc > 0) {
-    const lymPercent = getValue('LYM%') || getValue('LYM');
-    const midPercent = getValue('MID%') || getValue('MID');
-    const graPercent = getValue('GRA%') || getValue('GRA');
+    const lymPercent = getValue(['736-9', 'LYM%', 'LYM']);
+    const mxdPercent = getValue(['8007', 'MXD%', 'MXD']);
+    const neutPercent = getValue(['8008', 'NEUT%', 'NEUT']);
     
-    if (lymPercent) {
+    if (lymPercent && !getValue(['731-0', 'LYM#'])) {
       const lymAbs = (wbc * lymPercent) / 100;
       paramMap.set('LYM#_CALC', {
-        code: 'LYM#',
+        code: '731-0',
         name: 'LYM#',
         value: lymAbs.toFixed(2),
         numericValue: lymAbs,
-        unit: '×10³/µL',
+        unit: '10*9/L',
         flag: getFlag('t-cbc-lym-abs', lymAbs),
-        normalRange: '1.0-4.0',
+        normalRange: '0.8-4.0',
+        codingSystem: 'LN',
       });
     }
     
-    if (midPercent) {
-      const midAbs = (wbc * midPercent) / 100;
-      paramMap.set('MID#_CALC', {
-        code: 'MID#',
-        name: 'MID#',
-        value: midAbs.toFixed(2),
-        numericValue: midAbs,
-        unit: '×10³/µL',
-        flag: getFlag('t-cbc-mid-abs', midAbs),
-        normalRange: '0.2-0.8',
+    if (mxdPercent && !getValue(['8005', 'MXD#'])) {
+      const mxdAbs = (wbc * mxdPercent) / 100;
+      paramMap.set('MXD#_CALC', {
+        code: '8005',
+        name: 'MXD#',
+        value: mxdAbs.toFixed(2),
+        numericValue: mxdAbs,
+        unit: '10*9/L',
+        flag: getFlag('t-cbc-mxd-abs', mxdAbs),
+        normalRange: '0.1-1.5',
+        codingSystem: 'ACC',
       });
     }
     
-    if (graPercent) {
-      const graAbs = (wbc * graPercent) / 100;
-      paramMap.set('GRA#_CALC', {
-        code: 'GRA#',
-        name: 'GRA#',
-        value: graAbs.toFixed(2),
-        numericValue: graAbs,
-        unit: '×10³/µL',
-        flag: getFlag('t-cbc-gra-abs', graAbs),
+    if (neutPercent && !getValue(['8006', 'NEUT#'])) {
+      const neutAbs = (wbc * neutPercent) / 100;
+      paramMap.set('NEUT#_CALC', {
+        code: '8006',
+        name: 'NEUT#',
+        value: neutAbs.toFixed(2),
+        numericValue: neutAbs,
+        unit: '10*9/L',
+        flag: getFlag('t-cbc-neut-abs', neutAbs),
         normalRange: '2.0-7.0',
+        codingSystem: 'ACC',
       });
     }
   }
