@@ -32,6 +32,7 @@ import Help from "@/pages/Help";
 import Log from "@/pages/Log";
 import ReportHistory from "@/pages/ReportHistory";
 import PercentageReports from "@/pages/PercentageReports";
+import ReportFilter from "@/pages/ReportFilter";
 import NotFound from "./pages/NotFound";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useData } from "@/contexts/DataContext";
@@ -134,6 +135,7 @@ function AppRoutes() {
         <Route path="/log" element={<Log />} />
         <Route path="/report-history" element={<ReportHistory />} />
         <Route path="/percentage-reports" element={<PercentageReports />} />
+        <Route path="/report-filter" element={<ReportFilter />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

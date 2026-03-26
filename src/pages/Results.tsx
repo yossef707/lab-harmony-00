@@ -29,6 +29,7 @@ export default function Results() {
   const [customAntibiotic, setCustomAntibiotic] = useState<{ abbr: string; fullName: string }>({ abbr: '', fullName: '' });
   const resultInputRefs = useRef<Record<string, HTMLInputElement | HTMLSelectElement | null>>({});
   const [orderedInputIds, setOrderedInputIds] = useState<string[]>([]);
+  const [showAllDays, setShowAllDays] = useState(false);
 
   const visit = visits.find(v => v.id === selectedVisit);
   const patient = patients.find(p => p.id === visit?.patientId);
@@ -83,7 +84,19 @@ export default function Results() {
 
   const filteredVisits = visits
     .map(v => ({ ...v, patient: patients.find(p => p.id === v.patientId) }))
-    .filter(v => v.patient?.name.toLowerCase().includes(search.toLowerCase()))
+    .filter(v => {
+      // Filter by search
+      if (search && !v.patient?.name.toLowerCase().includes(search.toLowerCase())) {
+        return false;
+      }
+      // By default, show only today's patients unless showAllDays is true
+      if (!showAllDays && !search) {
+        const today = new Date().toISOString().split('T')[0];
+        const visitDate = new Date(v.visitDate).toISOString().split('T')[0];
+        return visitDate === today;
+      }
+      return true;
+    })
     .sort((a, b) => new Date(b.visitDate).getTime() - new Date(a.visitDate).getTime());
 
   const getFlag = (testId: string, value: string): 'high' | 'low' | 'normal' | undefined => {
@@ -536,6 +549,18 @@ export default function Results() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search patient...', 'بحث عن مريض...')} className="pl-10" />
+          </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={showAllDays}
+              onChange={(e) => setShowAllDays(e.target.checked)}
+              id="showAllDays"
+              className="rounded"
+            />
+            <label htmlFor="showAllDays" className="text-sm text-muted-foreground">
+              {t('Show all days (default: today only)', 'عرض كل الأيام (افتراضي: اليوم فقط)')}
+            </label>
           </div>
           <div className="space-y-2 max-h-[70vh] overflow-auto">
             {filteredVisits.map(v => {

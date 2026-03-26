@@ -43,6 +43,9 @@ export interface Visit {
   discount?: number;
   editReason?: string;
   nursingServices?: NursingServiceRequest[];
+  // New fields
+  visitCode?: string; // Unique reference code for searching
+  shiftNumber?: number; // Shift sequence number for the day
 }
 
 export interface Shift {
@@ -82,6 +85,49 @@ export interface LabTest {
   controlPT?: number;
   hbPercentMultiplier?: number;
   isTitleOnly?: boolean; // For profile tests that are just titles (no result entry)
+  // New fields for enhanced test types
+  testType?: 'numeric' | 'dropdown' | 'dropdown-with-amount' | 'dropdown-with-subtype' | 'text' | 'culture' | 'title' | 'profile';
+  dropdownOptions?: string[];
+  hasAmount?: boolean; // For dropdown with amount field
+  hasSubtype?: boolean; // For dropdown with subtype selection
+  subtypeOptions?: string[]; // e.g., ["Trophozoite", "Cyst"]
+  autoCalculate?: {
+    formula: string;
+    depends: string[]; // Test IDs this calculation depends on
+  };
+}
+
+export interface Analyzer {
+  id: string;
+  name: string;
+  model: string;
+  ipAddress: string;
+  port: number;
+  protocol: string;
+  connectionStatus: 'connected' | 'disconnected' | 'error';
+  parameterMapping: AnalyzerParameter[];
+  isActive: boolean;
+}
+
+export interface AnalyzerParameter {
+  id: string;
+  analyzerId: string;
+  analyzerParamCode: string;
+  testId: string;
+  testName: string;
+}
+
+export interface VisitTestResult {
+  id: string;
+  visitTestId: string;
+  subTestName: string;
+  result: string;
+  numericResult?: number;
+  flag?: 'high' | 'low' | 'normal';
+  unit?: string;
+  normalRange?: string;
+  subtype?: string; // For dropdown with subtype
+  amount?: string; // For dropdown with amount (+, ++, +++)
 }
 
 export interface RequestedTest {

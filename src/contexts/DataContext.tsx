@@ -1,5 +1,21 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { Patient, Visit, LabTest, TestCategory, Doctor, ExternalLab, InventoryItem, LabSettings, User, Shift, CBCResultRecord } from '@/types';
+import { 
+  initStorage, isDbReady,
+  getPatients, insertPatient as dbInsertPatient, updatePatientInDb, deletePatientFromDb,
+  getVisits, insertVisit as dbInsertVisit, updateVisitInDb, deleteVisitFromDb,
+  getTests, insertTest as dbInsertTest, deleteTestFromDb,
+  getCategories, insertCategory as dbInsertCategory, deleteCategoryFromDb,
+  getDoctors, insertDoctor as dbInsertDoctor, deleteDoctorFromDb,
+  getLabs, insertLab as dbInsertLab, deleteLabFromDb,
+  getInventory, insertInventoryItem as dbInsertInventoryItem, deleteInventoryItemFromDb,
+  getUsers, insertUser as dbInsertUser, deleteUserFromDb,
+  getSettings, updateSettingsInDb,
+  getCurrentShift, insertShift, endCurrentShift,
+  getCBCResults, insertCBCResult as dbInsertCBCResult, deleteCBCResultFromDb,
+  insertLog, getLogs,
+  exportAllDataFromDb, importAllDataToDb
+} from '@/services/sqliteStorage';
 
 interface DataContextType {
   patients: Patient[];
@@ -44,8 +60,8 @@ interface DataContextType {
   deleteCBCResult: (id: string) => void;
   exportAllData: () => string;
   importAllData: (json: string) => boolean;
+  dbInitialized: boolean;
 }
-
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
@@ -91,19 +107,6 @@ const defaultTests: LabTest[] = [
   { id: 't-14', name: 'Blood Urea', price: 10, unit: 'mg/dL', normalRange: '15-45', normalMin: 15, normalMax: 45, categoryId: 'cat-2', isProfile: false },
   { id: 't-15', name: 'Serum Creatinine', price: 10, unit: 'mg/dL', normalRange: '0.6-1.2', normalMin: 0.6, normalMax: 1.2, categoryId: 'cat-2', isProfile: false },
   { id: 't-16', name: 'Uric Acid', price: 10, unit: 'mg/dL', normalRange: '3.5-7.0', normalMin: 3.5, normalMax: 7, categoryId: 'cat-2', isProfile: false },
-  { id: 't-44', name: 'Calcium (Ca)', price: 10, unit: 'mg/dL', normalRange: '8.5-10.5', normalMin: 8.5, normalMax: 10.5, categoryId: 'cat-2', isProfile: false },
-  { id: 't-45', name: 'Phosphorus', price: 10, unit: 'mg/dL', normalRange: '2.5-4.5', normalMin: 2.5, normalMax: 4.5, categoryId: 'cat-2', isProfile: false },
-  { id: 't-46', name: 'Serum Iron', price: 12, unit: 'µg/dL', normalRange: '60-170', normalMin: 60, normalMax: 170, categoryId: 'cat-2', isProfile: false },
-  { id: 't-47', name: 'TIBC', price: 12, unit: 'µg/dL', normalRange: '250-370', normalMin: 250, normalMax: 370, categoryId: 'cat-2', isProfile: false },
-  { id: 't-48', name: 'Ferritin', price: 15, unit: 'ng/mL', normalRange: '12-300', normalMin: 12, normalMax: 300, categoryId: 'cat-2', isProfile: false },
-  { id: 't-49', name: 'Total Protein', price: 8, unit: 'g/dL', normalRange: '6.0-8.3', normalMin: 6, normalMax: 8.3, categoryId: 'cat-2', isProfile: false },
-  { id: 't-50', name: 'Albumin', price: 8, unit: 'g/dL', normalRange: '3.5-5.5', normalMin: 3.5, normalMax: 5.5, categoryId: 'cat-2', isProfile: false },
-  { id: 't-51', name: 'Amylase', price: 12, unit: 'U/L', normalRange: '28-100', normalMin: 28, normalMax: 100, categoryId: 'cat-2', isProfile: false },
-  { id: 't-52', name: 'Lipase', price: 12, unit: 'U/L', normalRange: '0-160', normalMin: 0, normalMax: 160, categoryId: 'cat-2', isProfile: false },
-  { id: 't-53', name: 'LDH', price: 10, unit: 'U/L', normalRange: '140-280', normalMin: 140, normalMax: 280, categoryId: 'cat-2', isProfile: false },
-  { id: 't-54', name: 'CK (Creatine Kinase)', price: 12, unit: 'U/L', normalRange: '24-195', normalMin: 24, normalMax: 195, categoryId: 'cat-2', isProfile: false },
-  { id: 't-55', name: 'CK-MB', price: 15, unit: 'U/L', normalRange: '0-25', normalMin: 0, normalMax: 25, categoryId: 'cat-2', isProfile: false },
-  { id: 't-56', name: 'Magnesium (Mg)', price: 10, unit: 'mg/dL', normalRange: '1.7-2.2', normalMin: 1.7, normalMax: 2.2, categoryId: 'cat-2', isProfile: false },
   // Lipid Profile
   { id: 't-17', name: 'Lipid Profile', price: 30, unit: '', normalRange: '', categoryId: 'cat-9', isProfile: true, profileTests: ['t-18','t-19','t-20','t-21','t-22'] },
   { id: 't-18', name: 'Total Cholesterol', price: 10, unit: 'mg/dL', normalRange: '<200', normalMin: 0, normalMax: 200, categoryId: 'cat-9', isProfile: false },
@@ -112,99 +115,32 @@ const defaultTests: LabTest[] = [
   { id: 't-21', name: 'LDL Cholesterol', price: 10, unit: 'mg/dL', normalRange: '<130', normalMin: 0, normalMax: 130, categoryId: 'cat-9', isProfile: false },
   { id: 't-22', name: 'VLDL', price: 10, unit: 'mg/dL', normalRange: '<30', normalMin: 0, normalMax: 30, categoryId: 'cat-9', isProfile: false },
   // Liver Function
-  { id: 't-23', name: 'Liver Function Tests (LFT)', price: 40, unit: '', normalRange: '', categoryId: 'cat-8', isProfile: true, profileTests: ['t-24','t-25','t-26','t-27','t-28','t-57','t-58'] },
+  { id: 't-23', name: 'Liver Function Tests (LFT)', price: 40, unit: '', normalRange: '', categoryId: 'cat-8', isProfile: true, profileTests: ['t-24','t-25','t-26','t-27','t-28'] },
   { id: 't-24', name: 'SGOT (AST)', price: 10, unit: 'U/L', normalRange: '5-40', normalMin: 5, normalMax: 40, categoryId: 'cat-8', isProfile: false },
   { id: 't-25', name: 'SGPT (ALT)', price: 10, unit: 'U/L', normalRange: '5-40', normalMin: 5, normalMax: 40, categoryId: 'cat-8', isProfile: false },
   { id: 't-26', name: 'Alkaline Phosphatase (ALP)', price: 10, unit: 'U/L', normalRange: '40-150', normalMin: 40, normalMax: 150, categoryId: 'cat-8', isProfile: false },
   { id: 't-27', name: 'Total Bilirubin', price: 10, unit: 'mg/dL', normalRange: '0.1-1.2', normalMin: 0.1, normalMax: 1.2, categoryId: 'cat-8', isProfile: false },
   { id: 't-28', name: 'Direct Bilirubin', price: 10, unit: 'mg/dL', normalRange: '0.0-0.3', normalMin: 0, normalMax: 0.3, categoryId: 'cat-8', isProfile: false },
-  { id: 't-57', name: 'GGT (Gamma GT)', price: 10, unit: 'U/L', normalRange: '9-48', normalMin: 9, normalMax: 48, categoryId: 'cat-8', isProfile: false },
-  { id: 't-58', name: 'Indirect Bilirubin', price: 10, unit: 'mg/dL', normalRange: '0.1-0.8', normalMin: 0.1, normalMax: 0.8, categoryId: 'cat-8', isProfile: false },
-  // Renal Function
-  { id: 't-59', name: 'Renal Function Tests (RFT)', price: 35, unit: '', normalRange: '', categoryId: 'cat-12', isProfile: true, profileTests: ['t-14','t-15','t-16','t-60'] },
-  { id: 't-60', name: 'BUN (Blood Urea Nitrogen)', price: 10, unit: 'mg/dL', normalRange: '7-20', normalMin: 7, normalMax: 20, categoryId: 'cat-12', isProfile: false },
   // Thyroid Function
   { id: 't-29', name: 'Thyroid Profile', price: 50, unit: '', normalRange: '', categoryId: 'cat-7', isProfile: true, profileTests: ['t-30','t-31','t-32'] },
   { id: 't-30', name: 'TSH', price: 20, unit: 'mIU/L', normalRange: '0.4-4.0', normalMin: 0.4, normalMax: 4, categoryId: 'cat-7', isProfile: false },
   { id: 't-31', name: 'Free T3', price: 15, unit: 'pg/mL', normalRange: '2.0-4.4', normalMin: 2, normalMax: 4.4, categoryId: 'cat-7', isProfile: false },
   { id: 't-32', name: 'Free T4', price: 15, unit: 'ng/dL', normalRange: '0.8-1.8', normalMin: 0.8, normalMax: 1.8, categoryId: 'cat-7', isProfile: false },
   // Coagulation
-  { id: 't-33', name: 'Coagulation Profile', price: 25, unit: '', normalRange: '', categoryId: 'cat-6', isProfile: true, profileTests: ['t-34','t-35','t-36','t-61'] },
+  { id: 't-33', name: 'Coagulation Profile', price: 25, unit: '', normalRange: '', categoryId: 'cat-6', isProfile: true, profileTests: ['t-34','t-35','t-36'] },
   { id: 't-34', name: 'PT (Prothrombin Time)', price: 10, unit: 'seconds', normalRange: '11-15', normalMin: 11, normalMax: 15, categoryId: 'cat-6', isProfile: false },
   { id: 't-35', name: 'aPTT', price: 10, unit: 'seconds', normalRange: '25-35', normalMin: 25, normalMax: 35, categoryId: 'cat-6', isProfile: false },
   { id: 't-36', name: 'INR', price: 10, unit: '', normalRange: '0.8-1.2', normalMin: 0.8, normalMax: 1.2, categoryId: 'cat-6', isProfile: false },
-  { id: 't-61', name: 'Bleeding Time (BT)', price: 8, unit: 'min', normalRange: '1-7', normalMin: 1, normalMax: 7, categoryId: 'cat-6', isProfile: false },
-  // Diabetes
-  { id: 't-62', name: 'HbA1c', price: 20, unit: '%', normalRange: '4.0-5.6', normalMin: 4, normalMax: 5.6, categoryId: 'cat-13', isProfile: false },
-  { id: 't-63', name: 'GTT (Glucose Tolerance)', price: 25, unit: 'mg/dL', normalRange: '<140 (2hr)', normalMin: 0, normalMax: 140, categoryId: 'cat-13', isProfile: false },
   // Urinalysis
   { id: 't-37', name: 'Urine General (Routine)', price: 8, unit: '', normalRange: '', categoryId: 'cat-4', isProfile: false, comments: ['Normal', 'Pus cells seen', 'RBCs seen', 'Casts present', 'Crystals seen', 'Bacteria seen', 'Albumin trace', 'Sugar trace'] },
-  { id: 't-64', name: 'Urine Culture & Sensitivity', price: 25, unit: '', normalRange: 'No growth', categoryId: 'cat-4', isProfile: false },
-  { id: 't-65', name: 'Urine Pregnancy Test (UPT)', price: 8, unit: '', normalRange: 'Negative', categoryId: 'cat-4', isProfile: false, resultOptions: ['Positive', 'Negative'] },
-  { id: 't-66', name: '24hr Urine Protein', price: 15, unit: 'mg/24hr', normalRange: '<150', normalMin: 0, normalMax: 150, categoryId: 'cat-4', isProfile: false },
   // Stool
   { id: 't-38', name: 'Stool General (Routine)', price: 8, unit: '', normalRange: '', categoryId: 'cat-10', isProfile: false, comments: ['Normal', 'Ova seen', 'Cysts seen', 'RBCs seen', 'Pus cells seen', 'Occult blood positive', 'No parasites seen'] },
-  { id: 't-67', name: 'Stool Occult Blood (FOB)', price: 10, unit: '', normalRange: 'Negative', categoryId: 'cat-10', isProfile: false, resultOptions: ['Positive', 'Negative'] },
-  { id: 't-68', name: 'H. Pylori Stool Antigen', price: 15, unit: '', normalRange: 'Negative', categoryId: 'cat-10', isProfile: false, resultOptions: ['Positive', 'Negative'] },
   // Serology & Immunology
   { id: 't-39', name: 'Widal Test', price: 15, unit: '', normalRange: 'Negative', categoryId: 'cat-5', isProfile: false, comments: ['TO positive', 'TH positive', 'AO positive', 'AH positive', 'BO positive', 'BH positive'] },
   { id: 't-40', name: 'CRP (C-Reactive Protein)', price: 10, unit: 'mg/L', normalRange: '<6', normalMin: 0, normalMax: 6, categoryId: 'cat-5', isProfile: false },
   { id: 't-41', name: 'RF (Rheumatoid Factor)', price: 12, unit: 'IU/mL', normalRange: '<14', normalMin: 0, normalMax: 14, categoryId: 'cat-5', isProfile: false },
-  { id: 't-69', name: 'ASO Titre', price: 12, unit: 'IU/mL', normalRange: '<200', normalMin: 0, normalMax: 200, categoryId: 'cat-5', isProfile: false },
-  { id: 't-70', name: 'Brucella Antibodies', price: 15, unit: '', normalRange: 'Negative', categoryId: 'cat-5', isProfile: false, resultOptions: ['Positive', 'Negative'] },
-  { id: 't-71', name: 'HIV 1&2 Antibody', price: 20, unit: '', normalRange: 'Non-reactive', categoryId: 'cat-5', isProfile: false, resultOptions: ['Reactive', 'Non-reactive'] },
-  { id: 't-72', name: 'HBsAg (Hepatitis B)', price: 15, unit: '', normalRange: 'Negative', categoryId: 'cat-5', isProfile: false, resultOptions: ['Positive', 'Negative'] },
-  { id: 't-73', name: 'HCV Antibody', price: 15, unit: '', normalRange: 'Negative', categoryId: 'cat-5', isProfile: false, resultOptions: ['Positive', 'Negative'] },
-  { id: 't-74', name: 'VDRL / RPR', price: 10, unit: '', normalRange: 'Non-reactive', categoryId: 'cat-5', isProfile: false, resultOptions: ['Reactive', 'Non-reactive'] },
-  { id: 't-75', name: 'ANA (Antinuclear Ab)', price: 25, unit: '', normalRange: 'Negative', categoryId: 'cat-5', isProfile: false, resultOptions: ['Positive', 'Negative'] },
   // Microbiology & Culture
   { id: 't-42', name: 'Culture & Sensitivity', price: 30, unit: '', normalRange: 'No growth', categoryId: 'cat-3', isProfile: false },
-  { id: 't-76', name: 'Gram Stain', price: 10, unit: '', normalRange: '', categoryId: 'cat-3', isProfile: false },
-  { id: 't-77', name: 'AFB (Acid Fast Bacilli)', price: 12, unit: '', normalRange: 'Negative', categoryId: 'cat-3', isProfile: false },
-  { id: 't-78', name: 'KOH Preparation', price: 8, unit: '', normalRange: 'Negative', categoryId: 'cat-3', isProfile: false },
-  // Hormones
-  { id: 't-79', name: 'Prolactin', price: 20, unit: 'ng/mL', normalRange: '2-29', normalMin: 2, normalMax: 29, categoryId: 'cat-14', isProfile: false },
-  { id: 't-80', name: 'Testosterone', price: 20, unit: 'ng/dL', normalRange: '270-1070', normalMin: 270, normalMax: 1070, categoryId: 'cat-14', isProfile: false },
-  { id: 't-81', name: 'FSH', price: 20, unit: 'mIU/mL', normalRange: '1.5-12.4', normalMin: 1.5, normalMax: 12.4, categoryId: 'cat-14', isProfile: false },
-  { id: 't-82', name: 'LH', price: 20, unit: 'mIU/mL', normalRange: '1.7-8.6', normalMin: 1.7, normalMax: 8.6, categoryId: 'cat-14', isProfile: false },
-  { id: 't-83', name: 'Estradiol (E2)', price: 20, unit: 'pg/mL', normalRange: '12-150', normalMin: 12, normalMax: 150, categoryId: 'cat-14', isProfile: false },
-  { id: 't-84', name: 'Progesterone', price: 20, unit: 'ng/mL', normalRange: '0.1-25', normalMin: 0.1, normalMax: 25, categoryId: 'cat-14', isProfile: false },
-  { id: 't-85', name: 'Cortisol (AM)', price: 18, unit: 'µg/dL', normalRange: '6.2-19.4', normalMin: 6.2, normalMax: 19.4, categoryId: 'cat-14', isProfile: false },
-  { id: 't-86', name: 'Vitamin D (25-OH)', price: 25, unit: 'ng/mL', normalRange: '30-100', normalMin: 30, normalMax: 100, categoryId: 'cat-14', isProfile: false },
-  { id: 't-87', name: 'Vitamin B12', price: 20, unit: 'pg/mL', normalRange: '200-900', normalMin: 200, normalMax: 900, categoryId: 'cat-14', isProfile: false },
-  // Tumor Markers
-  { id: 't-88', name: 'PSA (Prostate Specific Ag)', price: 25, unit: 'ng/mL', normalRange: '<4.0', normalMin: 0, normalMax: 4, categoryId: 'cat-15', isProfile: false },
-  { id: 't-89', name: 'AFP (Alpha-Fetoprotein)', price: 25, unit: 'ng/mL', normalRange: '<10', normalMin: 0, normalMax: 10, categoryId: 'cat-15', isProfile: false },
-  { id: 't-90', name: 'CA-125', price: 30, unit: 'U/mL', normalRange: '<35', normalMin: 0, normalMax: 35, categoryId: 'cat-15', isProfile: false },
-  { id: 't-91', name: 'CEA', price: 25, unit: 'ng/mL', normalRange: '<5', normalMin: 0, normalMax: 5, categoryId: 'cat-15', isProfile: false },
-  // Electrolytes
-  { id: 't-92', name: 'Electrolyte Panel', price: 25, unit: '', normalRange: '', categoryId: 'cat-16', isProfile: true, profileTests: ['t-93','t-94','t-95'] },
-  { id: 't-93', name: 'Sodium (Na+)', price: 10, unit: 'mmol/L', normalRange: '136-145', normalMin: 136, normalMax: 145, categoryId: 'cat-16', isProfile: false },
-  { id: 't-94', name: 'Potassium (K+)', price: 10, unit: 'mmol/L', normalRange: '3.5-5.1', normalMin: 3.5, normalMax: 5.1, categoryId: 'cat-16', isProfile: false },
-  { id: 't-95', name: 'Chloride (Cl-)', price: 10, unit: 'mmol/L', normalRange: '98-106', normalMin: 98, normalMax: 106, categoryId: 'cat-16', isProfile: false },
-  // Blood Bank
-  { id: 't-96', name: 'Blood Grouping (ABO + Rh)', price: 10, unit: '', normalRange: '', categoryId: 'cat-17', isProfile: false, comments: ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] },
-  { id: 't-97', name: 'Direct Coombs Test', price: 15, unit: '', normalRange: 'Negative', categoryId: 'cat-17', isProfile: false },
-  { id: 't-98', name: 'Indirect Coombs Test', price: 15, unit: '', normalRange: 'Negative', categoryId: 'cat-17', isProfile: false },
-  { id: 't-99', name: 'Cross-matching', price: 20, unit: '', normalRange: 'Compatible', categoryId: 'cat-17', isProfile: false },
-  // Parasitology
-  { id: 't-100', name: 'Blood Film for Malaria', price: 10, unit: '', normalRange: 'Negative', categoryId: 'cat-18', isProfile: false, comments: ['No malaria parasites seen', 'P. falciparum seen', 'P. vivax seen', 'P. malariae seen'] },
-  { id: 't-101', name: 'Malaria ICT (Rapid Test)', price: 12, unit: '', normalRange: 'Negative', categoryId: 'cat-18', isProfile: false },
-  // Semen Analysis
-  { id: 't-43', name: 'Semen Analysis', price: 25, unit: '', normalRange: '', categoryId: 'cat-11', isProfile: true, profileTests: ['t-102','t-103','t-104','t-105','t-106','t-107','t-108'], comments: ['Normozoospermia', 'Oligozoospermia', 'Asthenozoospermia', 'Teratozoospermia', 'Oligoasthenozoospermia', 'Oligoasthenoteratozoospermia (OAT)', 'Azoospermia', 'Necrozoospermia', 'Aspermia'] },
-  { id: 't-102', name: 'Volume', price: 0, unit: 'mL', normalRange: '≥1.5', normalMin: 1.5, normalMax: 6, categoryId: 'cat-11', isProfile: false },
-  { id: 't-103', name: 'Sperm Count', price: 0, unit: '×10⁶/mL', normalRange: '≥15', normalMin: 15, normalMax: 999, categoryId: 'cat-11', isProfile: false },
-  { id: 't-104', name: 'Total Motility', price: 0, unit: '%', normalRange: '≥40', normalMin: 40, normalMax: 100, categoryId: 'cat-11', isProfile: false },
-  { id: 't-105', name: 'Progressive Motility', price: 0, unit: '%', normalRange: '≥32', normalMin: 32, normalMax: 100, categoryId: 'cat-11', isProfile: false },
-  { id: 't-106', name: 'Normal Morphology', price: 0, unit: '%', normalRange: '≥4', normalMin: 4, normalMax: 100, categoryId: 'cat-11', isProfile: false },
-  { id: 't-107', name: 'pH', price: 0, unit: '', normalRange: '7.2-8.0', normalMin: 7.2, normalMax: 8, categoryId: 'cat-11', isProfile: false },
-  { id: 't-108', name: 'Liquefaction Time', price: 0, unit: 'min', normalRange: '≤60', normalMin: 0, normalMax: 60, categoryId: 'cat-11', isProfile: false },
-  // Hematology extra
-  { id: 't-10', name: 'ESR', price: 5, unit: 'mm/hr', normalRange: '0-20', normalMin: 0, normalMax: 20, categoryId: 'cat-1', isProfile: false },
-  { id: 't-11', name: 'Reticulocyte Count', price: 10, unit: '%', normalRange: '0.5-2.5', normalMin: 0.5, normalMax: 2.5, categoryId: 'cat-1', isProfile: false },
-  { id: 't-109', name: 'Peripheral Blood Smear', price: 15, unit: '', normalRange: '', categoryId: 'cat-1', isProfile: false, comments: ['Normocytic normochromic', 'Microcytic hypochromic', 'Macrocytic', 'Anisocytosis', 'Poikilocytosis', 'Target cells', 'Sickle cells', 'Spherocytes', 'Schistocytes', 'Rouleaux formation'] },
-  { id: 't-110', name: 'RDW', price: 5, unit: '%', normalRange: '11.5-14.5', normalMin: 11.5, normalMax: 14.5, categoryId: 'cat-1', isProfile: false },
-  { id: 't-111', name: 'MPV', price: 5, unit: 'fL', normalRange: '7.5-11.5', normalMin: 7.5, normalMax: 11.5, categoryId: 'cat-1', isProfile: false },
 ];
 
 const defaultSettings: LabSettings = {
@@ -214,6 +150,7 @@ const defaultSettings: LabSettings = {
   doctorName: '',
 };
 
+// LocalStorage fallback functions
 function loadState<T>(key: string, fallback: T): T {
   try {
     const saved = localStorage.getItem(key);
@@ -226,40 +163,101 @@ function saveState(key: string, value: unknown) {
 }
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const [patients, setPatients] = useState<Patient[]>(() => loadState('lms_patients', []));
-  const [visits, setVisits] = useState<Visit[]>(() => loadState('lms_visits', []));
+  const [dbInitialized, setDbInitialized] = useState(false);
+  const [patients, setPatients] = useState<Patient[]>([]);
+  const [visits, setVisits] = useState<Visit[]>([]);
   const [tests, setTests] = useState<LabTest[]>(() => loadState('lms_tests', defaultTests));
   const [categories, setCategories] = useState<TestCategory[]>(() => loadState('lms_categories', defaultCategories));
-  const [doctors, setDoctors] = useState<Doctor[]>(() => loadState('lms_doctors', []));
-  const [labs, setLabs] = useState<ExternalLab[]>(() => loadState('lms_labs', []));
-  const [inventory, setInventory] = useState<InventoryItem[]>(() => loadState('lms_inventory', []));
-  const [users, setUsers] = useState<User[]>(() => loadState('lms_users', []));
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [labs, setLabs] = useState<ExternalLab[]>([]);
+  const [inventory, setInventory] = useState<InventoryItem[]>([]);
+  const [users, setUsers] = useState<User[]>([]);
   const [settings, setSettings] = useState<LabSettings>(() => loadState('lms_settings', defaultSettings));
   const [currentShift, setCurrentShift] = useState<Shift | null>(() => loadState('lms_current_shift', null));
-  const [cbcResults, setCbcResults] = useState<CBCResultRecord[]>(() => loadState('lms_cbc_results', []));
+  const [cbcResults, setCbcResults] = useState<CBCResultRecord[]>([]);
 
-  useEffect(() => { saveState('lms_patients', patients); }, [patients]);
-  useEffect(() => { saveState('lms_visits', visits); }, [visits]);
+  // Initialize SQLite on mount
+  useEffect(() => {
+    const init = async () => {
+      try {
+        await initStorage();
+        if (isDbReady()) {
+          setDbInitialized(true);
+          // Load data from SQLite
+          setPatients(getPatients());
+          setVisits(getVisits());
+          setDoctors(getDoctors());
+          setLabs(getLabs());
+          setInventory(getInventory());
+          setUsers(getUsers());
+          setSettings(getSettings());
+          setCurrentShift(getCurrentShift());
+          setCbcResults(getCBCResults());
+          // Only use SQLite tests/categories if they exist
+          const dbTests = getTests();
+          if (dbTests.length > 0) {
+            setTests(dbTests);
+          }
+          const dbCategories = getCategories();
+          if (dbCategories.length > 0) {
+            setCategories(dbCategories);
+          }
+          console.log('Data loaded from SQLite');
+        } else {
+          // Fallback to localStorage
+          setPatients(loadState('lms_patients', []));
+          setVisits(loadState('lms_visits', []));
+          setDoctors(loadState('lms_doctors', []));
+          setLabs(loadState('lms_labs', []));
+          setInventory(loadState('lms_inventory', []));
+          setUsers(loadState('lms_users', []));
+          setCbcResults(loadState('lms_cbc_results', []));
+          console.log('Using localStorage fallback');
+        }
+      } catch (error) {
+        console.error('Failed to initialize SQLite:', error);
+        // Fallback to localStorage
+        setPatients(loadState('lms_patients', []));
+        setVisits(loadState('lms_visits', []));
+        setDoctors(loadState('lms_doctors', []));
+        setLabs(loadState('lms_labs', []));
+        setInventory(loadState('lms_inventory', []));
+        setUsers(loadState('lms_users', []));
+        setCbcResults(loadState('lms_cbc_results', []));
+      }
+    };
+    init();
+  }, []);
+
+  // Save to localStorage as backup when data changes (if SQLite not ready)
+  useEffect(() => { if (!dbInitialized) saveState('lms_patients', patients); }, [patients, dbInitialized]);
+  useEffect(() => { if (!dbInitialized) saveState('lms_visits', visits); }, [visits, dbInitialized]);
   useEffect(() => { saveState('lms_tests', tests); }, [tests]);
   useEffect(() => { saveState('lms_categories', categories); }, [categories]);
-  useEffect(() => { saveState('lms_doctors', doctors); }, [doctors]);
-  useEffect(() => { saveState('lms_labs', labs); }, [labs]);
-  useEffect(() => { saveState('lms_inventory', inventory); }, [inventory]);
-  useEffect(() => { saveState('lms_users', users); }, [users]);
+  useEffect(() => { if (!dbInitialized) saveState('lms_doctors', doctors); }, [doctors, dbInitialized]);
+  useEffect(() => { if (!dbInitialized) saveState('lms_labs', labs); }, [labs, dbInitialized]);
+  useEffect(() => { if (!dbInitialized) saveState('lms_inventory', inventory); }, [inventory, dbInitialized]);
+  useEffect(() => { if (!dbInitialized) saveState('lms_users', users); }, [users, dbInitialized]);
   useEffect(() => { saveState('lms_settings', settings); }, [settings]);
   useEffect(() => { saveState('lms_current_shift', currentShift); }, [currentShift]);
-  useEffect(() => { saveState('lms_cbc_results', cbcResults); }, [cbcResults]);
+  useEffect(() => { if (!dbInitialized) saveState('lms_cbc_results', cbcResults); }, [cbcResults, dbInitialized]);
 
+  // Patient operations
   const addPatient = useCallback((p: Omit<Patient, 'id' | 'createdAt'>) => {
     const newP: Patient = { ...p, id: uid(), createdAt: new Date().toISOString() };
     setPatients(prev => [...prev, newP]);
+    if (dbInitialized) dbInsertPatient(newP);
     return newP;
-  }, []);
-  const updatePatient = useCallback((p: Patient) => setPatients(prev => prev.map(x => x.id === p.id ? p : x)), []);
+  }, [dbInitialized]);
+
+  const updatePatient = useCallback((p: Patient) => {
+    setPatients(prev => prev.map(x => x.id === p.id ? p : x));
+    if (dbInitialized) updatePatientInDb(p);
+  }, [dbInitialized]);
+
   const deletePatient = useCallback((id: string, reason?: string, userId?: string, userName?: string) => {
     const patient = patients.find(p => p.id === id);
     if (patient) {
-      // Log the deletion with income impact
       const patientVisits = visits.filter(v => v.patientId === id);
       const totalAmount = patientVisits.reduce((sum, v) => sum + v.totalAmount, 0);
       
@@ -276,31 +274,61 @@ export function DataProvider({ children }: { children: ReactNode }) {
         amount: totalAmount,
         affectedIncome: totalAmount > 0,
       };
-      // Save to localStorage for admin log
+      
+      if (dbInitialized) {
+        insertLog(logEntry);
+      }
       const existingLogs = JSON.parse(localStorage.getItem('labHarmonyLogs') || '[]');
       localStorage.setItem('labHarmonyLogs', JSON.stringify([logEntry, ...existingLogs]));
       
-      // Also delete all visits for this patient
       setVisits(prev => prev.filter(v => v.patientId !== id));
+      if (dbInitialized) {
+        patientVisits.forEach(v => deleteVisitFromDb(v.id));
+      }
     }
     setPatients(prev => prev.filter(x => x.id !== id));
-  }, [patients, visits]);
+    if (dbInitialized) deletePatientFromDb(id);
+  }, [patients, visits, dbInitialized]);
 
+  // Visit operations
   const addVisit = useCallback((v: Omit<Visit, 'id'>) => {
     const queueNumber = currentShift ? currentShift.patientCount + 1 : undefined;
-    const newV: Visit = { ...v, id: uid(), queueNumber, shiftId: currentShift?.id };
+    
+    // Generate unique visit code
+    const date = new Date();
+    const dateStr = date.toISOString().slice(0, 10).replace(/-/g, '');
+    const shiftNum = currentShift ? (currentShift.type === 'morning' ? 1 : 2) : 0;
+    const random = Math.floor(Math.random() * 1000).toString().padStart(3, '0');
+    const visitCode = `V${dateStr}-${shiftNum}-${random}`;
+    
+    const newV: Visit = { 
+      ...v, 
+      id: uid(), 
+      queueNumber, 
+      shiftId: currentShift?.id,
+      shiftType: currentShift?.type,
+      visitCode,
+      shiftNumber: currentShift?.patientCount ? currentShift.patientCount + 1 : 1,
+    };
     setVisits(prev => [...prev, newV]);
+    if (dbInitialized) dbInsertVisit(newV);
+    
     if (currentShift) {
-      setCurrentShift(prev => prev ? { ...prev, patientCount: prev.patientCount + 1 } : null);
+      const updatedShift = { ...currentShift, patientCount: currentShift.patientCount + 1 };
+      setCurrentShift(updatedShift);
+      if (dbInitialized) insertShift(updatedShift);
     }
     return newV;
-  }, [currentShift]);
-  const updateVisit = useCallback((v: Visit) => setVisits(prev => prev.map(x => x.id === v.id ? v : x)), []);
+  }, [currentShift, dbInitialized]);
+
+  const updateVisit = useCallback((v: Visit) => {
+    setVisits(prev => prev.map(x => x.id === v.id ? v : x));
+    if (dbInitialized) updateVisitInDb(v);
+  }, [dbInitialized]);
   
   const deleteVisit = useCallback((id: string, reason?: string, userId?: string, userName?: string) => {
     const visit = visits.find(v => v.id === id);
     if (visit) {
-      // Log the deletion with income impact
       const logEntry = {
         id: `log_${Date.now()}`,
         type: 'visit' as const,
@@ -314,60 +342,146 @@ export function DataProvider({ children }: { children: ReactNode }) {
         amount: visit.totalAmount,
         affectedIncome: visit.totalAmount > 0,
       };
-      // Save to localStorage for admin log
+      
+      if (dbInitialized) {
+        insertLog(logEntry);
+      }
       const existingLogs = JSON.parse(localStorage.getItem('labHarmonyLogs') || '[]');
       localStorage.setItem('labHarmonyLogs', JSON.stringify([logEntry, ...existingLogs]));
     }
     setVisits(prev => prev.filter(v => v.id !== id));
-  }, [visits]);
+    if (dbInitialized) deleteVisitFromDb(id);
+  }, [visits, dbInitialized]);
 
-  const addTest = useCallback((t: Omit<LabTest, 'id'>) => setTests(prev => {
+  // Test operations
+  const addTest = useCallback((t: Omit<LabTest, 'id'>) => {
     const nextCode = String(
       Math.max(
         0,
-        ...prev
-          .map(x => parseInt((x.code || '').trim(), 10))
-          .filter(n => Number.isFinite(n))
+        ...tests.map(x => parseInt((x.code || '').trim(), 10)).filter(n => Number.isFinite(n))
       ) + 1
     );
-    return [...prev, { ...t, code: t.code || nextCode, id: uid() }];
-  }), []);
-  const updateTest = useCallback((t: LabTest) => setTests(prev => prev.map(x => x.id === t.id ? t : x)), []);
-  const deleteTest = useCallback((id: string) => setTests(prev => prev.filter(x => x.id !== id)), []);
+    const newTest = { ...t, code: t.code || nextCode, id: uid() };
+    setTests(prev => [...prev, newTest]);
+    if (dbInitialized) dbInsertTest(newTest);
+  }, [tests, dbInitialized]);
 
-  const addCategory = useCallback((c: Omit<TestCategory, 'id'>) => setCategories(prev => [...prev, { ...c, id: uid() }]), []);
-  const updateCategory = useCallback((c: TestCategory) => setCategories(prev => prev.map(x => x.id === c.id ? c : x)), []);
-  const deleteCategory = useCallback((id: string) => setCategories(prev => prev.filter(x => x.id !== id)), []);
+  const updateTest = useCallback((t: LabTest) => {
+    setTests(prev => prev.map(x => x.id === t.id ? t : x));
+    if (dbInitialized) dbInsertTest(t);
+  }, [dbInitialized]);
 
-  const addDoctor = useCallback((d: Omit<Doctor, 'id'>) => setDoctors(prev => [...prev, { ...d, id: uid() }]), []);
-  const updateDoctor = useCallback((d: Doctor) => setDoctors(prev => prev.map(x => x.id === d.id ? d : x)), []);
-  const deleteDoctor = useCallback((id: string) => setDoctors(prev => prev.filter(x => x.id !== id)), []);
+  const deleteTest = useCallback((id: string) => {
+    setTests(prev => prev.filter(x => x.id !== id));
+    if (dbInitialized) deleteTestFromDb(id);
+  }, [dbInitialized]);
 
-  const addLab = useCallback((l: Omit<ExternalLab, 'id'>) => setLabs(prev => [...prev, { ...l, id: uid() }]), []);
-  const updateLab = useCallback((l: ExternalLab) => setLabs(prev => prev.map(x => x.id === l.id ? l : x)), []);
-  const deleteLab = useCallback((id: string) => setLabs(prev => prev.filter(x => x.id !== id)), []);
+  // Category operations
+  const addCategory = useCallback((c: Omit<TestCategory, 'id'>) => {
+    const newCategory = { ...c, id: uid() };
+    setCategories(prev => [...prev, newCategory]);
+    if (dbInitialized) dbInsertCategory(newCategory);
+  }, [dbInitialized]);
 
-  const addInventoryItem = useCallback((i: Omit<InventoryItem, 'id'>) => setInventory(prev => [...prev, { ...i, id: uid() }]), []);
-  const updateInventoryItem = useCallback((i: InventoryItem) => setInventory(prev => prev.map(x => x.id === i.id ? i : x)), []);
-  const deleteInventoryItem = useCallback((id: string) => setInventory(prev => prev.filter(x => x.id !== id)), []);
+  const updateCategory = useCallback((c: TestCategory) => {
+    setCategories(prev => prev.map(x => x.id === c.id ? c : x));
+    if (dbInitialized) dbInsertCategory(c);
+  }, [dbInitialized]);
 
-  const addUser = useCallback((u: Omit<User, 'id'>) => setUsers(prev => [...prev, { ...u, id: uid() }]), []);
-  const updateUser = useCallback((u: User) => setUsers(prev => prev.map(x => x.id === u.id ? u : x)), []);
-  const deleteUser = useCallback((id: string) => setUsers(prev => prev.filter(x => x.id !== id)), []);
+  const deleteCategory = useCallback((id: string) => {
+    setCategories(prev => prev.filter(x => x.id !== id));
+    if (dbInitialized) deleteCategoryFromDb(id);
+  }, [dbInitialized]);
 
-  const updateSettings = useCallback((s: LabSettings) => setSettings(s), []);
+  // Doctor operations
+  const addDoctor = useCallback((d: Omit<Doctor, 'id'>) => {
+    const newDoctor = { ...d, id: uid() };
+    setDoctors(prev => [...prev, newDoctor]);
+    if (dbInitialized) dbInsertDoctor(newDoctor);
+  }, [dbInitialized]);
 
+  const updateDoctor = useCallback((d: Doctor) => {
+    setDoctors(prev => prev.map(x => x.id === d.id ? d : x));
+    if (dbInitialized) dbInsertDoctor(d);
+  }, [dbInitialized]);
+
+  const deleteDoctor = useCallback((id: string) => {
+    setDoctors(prev => prev.filter(x => x.id !== id));
+    if (dbInitialized) deleteDoctorFromDb(id);
+  }, [dbInitialized]);
+
+  // Lab operations
+  const addLab = useCallback((l: Omit<ExternalLab, 'id'>) => {
+    const newLab = { ...l, id: uid() };
+    setLabs(prev => [...prev, newLab]);
+    if (dbInitialized) dbInsertLab(newLab);
+  }, [dbInitialized]);
+
+  const updateLab = useCallback((l: ExternalLab) => {
+    setLabs(prev => prev.map(x => x.id === l.id ? l : x));
+    if (dbInitialized) dbInsertLab(l);
+  }, [dbInitialized]);
+
+  const deleteLab = useCallback((id: string) => {
+    setLabs(prev => prev.filter(x => x.id !== id));
+    if (dbInitialized) deleteLabFromDb(id);
+  }, [dbInitialized]);
+
+  // Inventory operations
+  const addInventoryItem = useCallback((i: Omit<InventoryItem, 'id'>) => {
+    const newItem = { ...i, id: uid() };
+    setInventory(prev => [...prev, newItem]);
+    if (dbInitialized) dbInsertInventoryItem(newItem);
+  }, [dbInitialized]);
+
+  const updateInventoryItem = useCallback((i: InventoryItem) => {
+    setInventory(prev => prev.map(x => x.id === i.id ? i : x));
+    if (dbInitialized) dbInsertInventoryItem(i);
+  }, [dbInitialized]);
+
+  const deleteInventoryItem = useCallback((id: string) => {
+    setInventory(prev => prev.filter(x => x.id !== id));
+    if (dbInitialized) deleteInventoryItemFromDb(id);
+  }, [dbInitialized]);
+
+  // User operations
+  const addUser = useCallback((u: Omit<User, 'id'>) => {
+    const newUser = { ...u, id: uid() };
+    setUsers(prev => [...prev, newUser]);
+    if (dbInitialized) dbInsertUser(newUser);
+  }, [dbInitialized]);
+
+  const updateUser = useCallback((u: User) => {
+    setUsers(prev => prev.map(x => x.id === u.id ? u : x));
+    if (dbInitialized) dbInsertUser(u);
+  }, [dbInitialized]);
+
+  const deleteUser = useCallback((id: string) => {
+    setUsers(prev => prev.filter(x => x.id !== id));
+    if (dbInitialized) deleteUserFromDb(id);
+  }, [dbInitialized]);
+
+  // Settings
+  const updateSettingsState = useCallback((s: LabSettings) => {
+    setSettings(s);
+    if (dbInitialized) updateSettingsInDb(s);
+  }, [dbInitialized]);
+
+  // Shift operations
   const startShift = useCallback((type: 'morning' | 'evening') => {
     const newShift: Shift = { id: uid(), type, startTime: new Date().toISOString(), isActive: true, patientCount: 0 };
     setCurrentShift(newShift);
-  }, []);
+    if (dbInitialized) insertShift(newShift);
+  }, [dbInitialized]);
 
-  const endShift = useCallback(() => {
+  const endShiftCallback = useCallback(() => {
     if (currentShift) {
       setCurrentShift(null);
+      if (dbInitialized) endCurrentShift();
     }
-  }, [currentShift]);
+  }, [currentShift, dbInitialized]);
 
+  // CBC Results
   const addCBCResult = useCallback((r: Omit<CBCResultRecord, 'id' | 'createdAt'>) => {
     const newRecord: CBCResultRecord = {
       ...r,
@@ -375,26 +489,33 @@ export function DataProvider({ children }: { children: ReactNode }) {
       createdAt: new Date().toISOString(),
     };
     setCbcResults(prev => [newRecord, ...prev]);
+    if (dbInitialized) dbInsertCBCResult(newRecord);
     return newRecord;
-  }, []);
+  }, [dbInitialized]);
 
   const deleteCBCResult = useCallback((id: string) => {
     setCbcResults(prev => prev.filter(r => r.id !== id));
-  }, []);
+    if (dbInitialized) deleteCBCResultFromDb(id);
+  }, [dbInitialized]);
 
+  // Export/Import
   const exportAllData = useCallback(() => {
+    if (dbInitialized) {
+      return exportAllDataFromDb();
+    }
     const data = {
       version: 1,
       exportedAt: new Date().toISOString(),
       patients, visits, tests, categories, doctors, labs, inventory, users, settings, cbcResults,
     };
     return JSON.stringify(data, null, 2);
-  }, [patients, visits, tests, categories, doctors, labs, inventory, users, settings, cbcResults]);
+  }, [patients, visits, tests, categories, doctors, labs, inventory, users, settings, cbcResults, dbInitialized]);
 
   const importAllData = useCallback((json: string): boolean => {
     try {
       const data = JSON.parse(json);
       if (!data.version || !data.exportedAt) return false;
+      
       if (data.patients) setPatients(data.patients);
       if (data.visits) setVisits(data.visits);
       if (data.tests) setTests(data.tests);
@@ -405,11 +526,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
       if (data.users) setUsers(data.users);
       if (data.settings) setSettings(data.settings);
       if (data.cbcResults) setCbcResults(data.cbcResults);
+      
+      if (dbInitialized) {
+        importAllDataToDb(json);
+      }
+      
       return true;
     } catch {
       return false;
     }
-  }, []);
+  }, [dbInitialized]);
 
   return (
     <DataContext.Provider value={{
@@ -422,9 +548,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
       addLab, updateLab, deleteLab,
       addInventoryItem, updateInventoryItem, deleteInventoryItem,
       addUser, updateUser, deleteUser,
-      updateSettings, startShift, endShift,
+      updateSettings: updateSettingsState, startShift, endShift: endShiftCallback,
       addCBCResult, deleteCBCResult,
       exportAllData, importAllData,
+      dbInitialized,
     }}>
       {children}
     </DataContext.Provider>

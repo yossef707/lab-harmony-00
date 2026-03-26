@@ -32,6 +32,11 @@ export default function TestManagement() {
     comments: [] as string[], resultOptions: [] as string[], defaultValue: '',
     antibiotics: [] as { abbr: string; fullName: string }[],
     isiValue: '', controlPT: '', isTitleOnly: false,
+    testType: 'numeric' as 'numeric' | 'dropdown' | 'dropdown-with-amount' | 'dropdown-with-subtype' | 'text' | 'culture' | 'title',
+    dropdownOptions: [] as string[],
+    hasAmount: false,
+    hasSubtype: false,
+    subtypeOptions: [] as string[],
   });
   const [catForm, setCatForm] = useState({ name: '', color: '#3b82f6' });
 
@@ -51,6 +56,7 @@ export default function TestManagement() {
       code: '', name: '', price: '', unit: '', normalRange: '', normalMin: '', normalMax: '',
       categoryId: categories[0]?.id || '', isProfile: false, profileTests: [], comments: [],
       resultOptions: [], defaultValue: '', antibiotics: [], isiValue: '', controlPT: '', isTitleOnly: false,
+      testType: 'numeric', dropdownOptions: [], hasAmount: false, hasSubtype: false, subtypeOptions: [],
     });
     setEditing(null); setShowForm(false); setNewComment(''); setNewResultOption('');
     setNewAntibiotic({ abbr: '', fullName: '' });
@@ -72,6 +78,11 @@ export default function TestManagement() {
       isiValue: form.isiValue ? Number(form.isiValue) : undefined,
       controlPT: form.controlPT ? Number(form.controlPT) : undefined,
       isTitleOnly: form.isProfile ? form.isTitleOnly : undefined,
+      testType: form.testType,
+      dropdownOptions: form.testType === 'dropdown' || form.testType === 'dropdown-with-amount' || form.testType === 'dropdown-with-subtype' ? form.dropdownOptions : undefined,
+      hasAmount: form.hasAmount,
+      hasSubtype: form.hasSubtype,
+      subtypeOptions: form.hasSubtype ? form.subtypeOptions : undefined,
     };
     if (editing) { updateTest({ ...editing, ...data }); toast.success(t('Test updated', 'تم تحديث الفحص')); }
     else { addTest(data); toast.success(t('Test added', 'تمت إضافة الفحص')); }
@@ -91,6 +102,11 @@ export default function TestManagement() {
       isiValue: tt.isiValue !== undefined ? String(tt.isiValue) : '',
       controlPT: tt.controlPT !== undefined ? String(tt.controlPT) : '',
       isTitleOnly: tt.isTitleOnly || false,
+      testType: (tt.testType as any) || 'numeric',
+      dropdownOptions: tt.dropdownOptions || [],
+      hasAmount: tt.hasAmount || false,
+      hasSubtype: tt.hasSubtype || false,
+      subtypeOptions: tt.subtypeOptions || [],
     });
     setEditing(tt); setShowForm(true);
   };
@@ -569,7 +585,50 @@ function TestForm({ form, setForm, editing, newComment, setNewComment, addCommen
             <label htmlFor="isTitleOnly" className="text-sm font-medium text-muted-foreground">{t('Title Only (No Result Entry)', 'عنوان فقط (بدون إدخال نتيجة)')}</label>
           </div>
         )}
+        {/* Test Type Selection */}
+        <div>
+          <label className="text-sm font-medium">{t('Test Type', 'نوع الفحص')}</label>
+          <select value={form.testType} onChange={(e: any) => setForm((f: any) => ({ ...f, testType: e.target.value }))} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm">
+            <option value="numeric">{t('Numeric', 'رقمي')}</option>
+            <option value="dropdown">{t('Dropdown', 'قائمة منسدلة')}</option>
+            <option value="dropdown-with-amount">{t('Dropdown with Amount', 'قائمة مع الكمية (+, ++, +++)')}</option>
+            <option value="dropdown-with-subtype">{t('Dropdown with Subtype', 'قائمة مع نوع فرعي')}</option>
+            <option value="text">{t('Text', 'نص')}</option>
+            <option value="culture">{t('Culture & Sensitivity', 'مزرعة وحساسية')}</option>
+          </select>
+        </div>
       </div>
+      
+      {/* Dropdown Options */}
+      {(form.testType === 'dropdown' || form.testType === 'dropdown-with-amount' || form.testType === 'dropdown-with-subtype') && (
+        <div className="mt-4 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+          <label className="text-sm font-semibold text-blue-700 dark:text-blue-300">{t('Dropdown Options', 'خيارات القائمة المنسدلة')}</label>
+          <p className="text-xs text-blue-600 dark:text-blue-400 mb-2">{t('Add options for the dropdown (one per line or comma-separated)', 'أضف خيارات القائمة (واحد في كل سطر أو مفصولة بفاصلة)')}</p>
+          <textarea 
+            value={form.dropdownOptions.join('\n')} 
+            onChange={(e: any) => setForm((f: any) => ({ ...f, dropdownOptions: e.target.value.split('\n').filter((s: string) => s.trim()) }))}
+            placeholder={t('Nil&#10;+&#10;++&#10;+++', 'سلبي&#10;+&#10;++&#10;+++')}
+            className="w-full h-24 rounded-md border border-input bg-background px-3 py-2 text-sm"
+          />
+          {form.testType === 'dropdown-with-amount' && (
+            <div className="mt-2 flex items-center gap-2">
+              <input type="checkbox" checked={form.hasAmount} onChange={(e: any) => setForm((f: any) => ({ ...f, hasAmount: e.target.checked }))} id="hasAmount" className="rounded" />
+              <label htmlFor="hasAmount" className="text-sm">{t('Include amount field (+, ++, +++)', 'تضمين حقل الكمية (+, ++, +++)')}</label>
+            </div>
+          )}
+          {form.testType === 'dropdown-with-subtype' && (
+            <div className="mt-3">
+              <label className="text-sm font-medium">{t('Subtype Options', 'خيارات النوع الفرعي')}</label>
+              <textarea 
+                value={form.subtypeOptions.join('\n')} 
+                onChange={(e: any) => setForm((f: any) => ({ ...f, subtypeOptions: e.target.value.split('\n').filter((s: string) => s.trim()) }))}
+                placeholder={t('Trophozoite&#10;Cyst', 'الطور النشط&#10;الطور الكيسي')}
+                className="w-full h-16 rounded-md border border-input bg-background px-3 py-2 text-sm mt-1"
+              />
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ISI / Control PT for coagulation */}
       {isCoagulation && (
