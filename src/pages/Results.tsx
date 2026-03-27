@@ -85,9 +85,14 @@ export default function Results() {
   const filteredVisits = visits
     .map(v => ({ ...v, patient: patients.find(p => p.id === v.patientId) }))
     .filter(v => {
-      // Filter by search
-      if (search && !v.patient?.name.toLowerCase().includes(search.toLowerCase())) {
-        return false;
+      // Filter by search (patient name or visit code)
+      if (search) {
+        const searchLower = search.toLowerCase();
+        const matchesName = v.patient?.name.toLowerCase().includes(searchLower) || false;
+        const matchesCode = v.visitCode?.toLowerCase().includes(searchLower) || false;
+        if (!matchesName && !matchesCode) {
+          return false;
+        }
       }
       // By default, show only today's patients unless showAllDays is true
       if (!showAllDays && !search) {
@@ -318,17 +323,18 @@ export default function Results() {
     const headerAlign = logoPos === 'center' ? 'center' : logoPos === 'right' ? 'flex-end' : 'flex-start';
     const headerDirection = logoPos === 'right' ? 'row-reverse' : 'row';
 
-    // C&S print section
+    // C&S print section - Always use English terms for sensitivity (LTR)
     const csHTML = (rtId: string) => {
       const data = csData[rtId];
       if (!data) return '';
       const hasData = data.sensitive.length > 0 || data.moderate.length > 0 || data.resistant.length > 0;
       if (!hasData) return '';
+      // Always use English for sensitivity terms in print
       const renderCol = (title: string, items: typeof data.sensitive, color: string) => {
-        if (items.length === 0) return `<td style="vertical-align:top;width:33%;padding:4px"><div style="font-weight:800;color:${color};font-size:13px;border-bottom:2px solid ${color};padding-bottom:4px;margin-bottom:6px">${title}</div><p style="color:#999;font-size:11px">—</p></td>`;
-        return `<td style="vertical-align:top;width:33%;padding:4px"><div style="font-weight:800;color:${color};font-size:13px;border-bottom:2px solid ${color};padding-bottom:4px;margin-bottom:6px">${title}</div>${items.map(a => `<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0;border-bottom:1px solid #f0f0f0"><span style="font-weight:600">${a.fullName}</span><span style="font-weight:700;color:${color}">${a.grade || ''}</span></div>`).join('')}</td>`;
+        if (items.length === 0) return `<td style="vertical-align:top;width:33%;padding:4px;direction:ltr"><div style="font-weight:800;color:${color};font-size:13px;border-bottom:2px solid ${color};padding-bottom:4px;margin-bottom:6px">${title}</div><p style="color:#999;font-size:11px">—</p></td>`;
+        return `<td style="vertical-align:top;width:33%;padding:4px;direction:ltr"><div style="font-weight:800;color:${color};font-size:13px;border-bottom:2px solid ${color};padding-bottom:4px;margin-bottom:6px">${title}</div>${items.map(a => `<div style="display:flex;justify-content:space-between;font-size:12px;padding:2px 0;border-bottom:1px solid #f0f0f0"><span style="font-weight:600">${a.fullName}</span><span style="font-weight:700;color:${color}">${a.grade || ''}</span></div>`).join('')}</td>`;
       };
-      return `<tr><td colspan="5" style="padding:8px"><table style="width:100%;border-collapse:collapse"><tr>${renderCol(t('Sensitive', 'حساس'), data.sensitive, '#16a34a')}${renderCol(t('Moderate', 'متوسط'), data.moderate, '#d97706')}${renderCol(t('Resistant', 'مقاوم'), data.resistant, '#dc2626')}</tr></table></td></tr>`;
+      return `<tr><td colspan="5" style="padding:8px"><table style="width:100%;border-collapse:collapse;direction:ltr"><tr>${renderCol('Sensitive', data.sensitive, '#16a34a')}${renderCol('Moderate', data.moderate, '#d97706')}${renderCol('Resistant', data.resistant, '#dc2626')}</tr></table></td></tr>`;
     };
 
     // History section
@@ -357,6 +363,7 @@ export default function Results() {
       <div><span>${t('Age/Gender', 'العمر/الجنس')}:</span> ${patient.age} / ${patient.gender}</div>
       <div><span>${t('Date', 'التاريخ')}:</span> ${new Date(visit.visitDate).toLocaleDateString()}</div>
       <div><span>${t('Doctor', 'الطبيب')}:</span> ${visit.referringDoctor || '-'}</div>
+      ${visit.visitCode ? `<div><span>${t('Visit Code', 'رمز الزيارة')}:</span> <span style="font-family:monospace;font-weight:800;letter-spacing:1px;direction:ltr">${visit.visitCode}</span></div>` : ''}
     </div>`;
 
     return `<html><head><title>Lab Report - ${patient.name}</title>
@@ -548,7 +555,7 @@ export default function Results() {
         <div className="space-y-3">
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search patient...', 'بحث عن مريض...')} className="pl-10" />
+            <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search patient or visit code...', 'بحث عن مريض أو رمز زيارة...')} className="pl-10" />
           </div>
           <div className="flex items-center gap-2">
             <input
@@ -588,7 +595,10 @@ export default function Results() {
               <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
                 <div>
                   <h2 className="font-heading font-semibold text-foreground">{patient.name}</h2>
-                  <p className="text-sm text-muted-foreground">{new Date(visit.visitDate).toLocaleDateString()} | {t('Doctor', 'الطبيب')}: {visit.referringDoctor || '-'}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {new Date(visit.visitDate).toLocaleDateString()} | {t('Doctor', 'الطبيب')}: {visit.referringDoctor || '-'}
+                    {visit.visitCode && <span className="ml-2 px-2 py-0.5 bg-primary/10 text-primary rounded font-mono font-bold text-xs ltr">{visit.visitCode}</span>}
+                  </p>
                   <span className={`inline-flex mt-1 px-2.5 py-1 rounded-full text-xs font-bold ${visit.status === 'completed' ? 'bg-success/15 text-success' : visit.status === 'in_progress' ? 'bg-warning/15 text-warning' : 'bg-muted text-muted-foreground'}`}>
                     {statusLabel(visit.status)}
                   </span>

@@ -97,6 +97,7 @@ export default function Invoice() {
         <h3>${t('Referring Doctor', 'الطبيب المحول')}</h3>
         <p class="name">${visit.referringDoctor || '-'}</p>
         <p>${t('Visit', 'الزيارة')} #${visit.queueNumber || '-'}</p>
+        ${visit.visitCode ? `<p style="font-family:monospace;font-weight:700;color:#1e40af;letter-spacing:1px;">${t('Code', 'الرمز')}: ${visit.visitCode}</p>` : ''}
       </div>
     </div>
     <table>

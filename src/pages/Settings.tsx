@@ -6,6 +6,7 @@ import { Save, Upload, Palette, Type, Globe, DollarSign, Check, Download, Upload
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
+import ConnectionSettings from '@/components/ConnectionSettings';
 
 export default function SettingsPage() {
   const { settings, updateSettings, exportAllData, importAllData, patients, visits, tests, categories, doctors, labs, inventory, users } = useData();
@@ -686,72 +687,18 @@ export default function SettingsPage() {
         <h2 className="font-heading font-semibold text-foreground flex items-center gap-2">
           <Server className="w-5 h-5 text-primary" /> {t('SQL Server Connection', 'اتصال SQL Server')}
         </h2>
-        <p className="text-sm text-muted-foreground">
-          {t('Configure SQL Server database for multi-PC support. All data will be synchronized across computers.', 'تكوين قاعدة بيانات SQL Server لدعم الأجهزة المتعددة. سيتم مزامنة جميع البيانات عبر أجهزة الكمبيوتر.')}
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div>
-            <label className="text-sm font-medium">{t('Server Address', 'عنوان الخادم')}</label>
-            <Input
-              value={form.sqlServer || ''}
-              onChange={e => setForm(f => ({ ...f, sqlServer: e.target.value }))}
-              placeholder="localhost\\SQLEXPRESS"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium">{t('Database Name', 'اسم قاعدة البيانات')}</label>
-            <Input
-              value={form.sqlDatabase || ''}
-              onChange={e => setForm(f => ({ ...f, sqlDatabase: e.target.value }))}
-              placeholder="LabHarmony"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium">{t('Username', 'اسم المستخدم')}</label>
-            <Input
-              value={form.sqlUsername || ''}
-              onChange={e => setForm(f => ({ ...f, sqlUsername: e.target.value }))}
-              placeholder="sa"
-            />
-          </div>
-          <div>
-            <label className="text-sm font-medium">{t('Password', 'كلمة المرور')}</label>
-            <Input
-              type="password"
-              value={form.sqlPassword || ''}
-              onChange={e => setForm(f => ({ ...f, sqlPassword: e.target.value }))}
-              placeholder="••••••••"
-            />
-          </div>
-        </div>
-        <div className="flex gap-3">
-          <Button
-            variant="outline"
-            onClick={() => {
-              // Test connection simulation
-              if (form.sqlServer && form.sqlDatabase) {
-                toast.success(t('Connection successful!', 'تم الاتصال بنجاح!'));
-              } else {
-                toast.error(t('Please fill in server and database name', 'يرجى ملء اسم الخادم وقاعدة البيانات'));
-              }
-            }}
-          >
-            {t('Test Connection', 'اختبار الاتصال')}
-          </Button>
-        </div>
-        <div className="flex items-start gap-2 p-3 rounded-lg bg-primary/10 border border-primary/30">
-          <Server className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-          <div className="text-xs text-primary">
-            <p className="font-semibold mb-1">{t('Multi-PC Setup Instructions:', 'تعليمات إعداد الأجهزة المتعددة:')}</p>
-            <ol className="list-decimal list-inside space-y-1 text-primary/80">
-              <li>{t('Install SQL Server on your main computer', 'تثبيت SQL Server على الكمبيوتر الرئيسي')}</li>
-              <li>{t('Create a new database named "LabHarmony"', 'إنشاء قاعدة بيانات جديدة باسم "LabHarmony"')}</li>
-              <li>{t('Enable TCP/IP in SQL Server Configuration Manager', 'تمكين TCP/IP في مدير تكوين SQL Server')}</li>
-              <li>{t('Configure Windows Firewall to allow SQL Server port (default: 1433)', 'تكوين جدار حماية Windows للسماح بمنفذ SQL Server (الافتراضي: 1433)')}</li>
-              <li>{t('Enter the server IP address on other computers', 'أدخل عنوان IP للخادم على أجهزة الكمبيوتر الأخرى')}</li>
-            </ol>
-          </div>
-        </div>
+        <ConnectionSettings
+          settings={{
+            sqlServer: form.sqlServer,
+            sqlDatabase: form.sqlDatabase,
+            sqlUsername: form.sqlUsername,
+            sqlPassword: form.sqlPassword,
+            useLocalStorage: form.useLocalStorage
+          }}
+          onUpdate={(newSettings) => setForm(f => ({ ...f, ...newSettings }))}
+          t={t}
+          language={language}
+        />
       </div>
 
       {/* User & Doctor Percentage Settings */}
