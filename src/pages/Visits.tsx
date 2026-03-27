@@ -30,7 +30,12 @@ export default function Visits() {
 
   const filtered = visits
     .map(v => ({ ...v, patient: patients.find(p => p.id === v.patientId) }))
-    .filter(v => v.patient?.name.toLowerCase().includes(search.toLowerCase()) || false)
+    .filter(v => {
+      const searchLower = search.toLowerCase();
+      const matchesName = v.patient?.name.toLowerCase().includes(searchLower) || false;
+      const matchesCode = v.visitCode?.toLowerCase().includes(searchLower) || false;
+      return matchesName || matchesCode;
+    })
     .sort((a, b) => new Date(b.visitDate).getTime() - new Date(a.visitDate).getTime());
 
   const handleNewVisit = () => {
@@ -265,7 +270,7 @@ export default function Visits() {
 
       <div className="relative max-w-md">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-        <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search visits...', 'بحث عن زيارة...')} className="pl-10" />
+        <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={t('Search patient or visit code...', 'بحث عن مريض أو رمز زيارة...')} className="pl-10" />
       </div>
 
       <div className="bg-card rounded-xl border border-border overflow-hidden">

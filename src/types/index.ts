@@ -240,6 +240,7 @@ export interface LabSettings {
   sqlDatabase?: string;
   sqlUsername?: string;
   sqlPassword?: string;
+  useLocalStorage?: boolean;
   // Percentage Settings
   userPercentage?: number;
   doctorPercentage?: number;

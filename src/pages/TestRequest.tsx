@@ -101,6 +101,7 @@ export default function TestRequest() {
       <div>${t('Patient', 'المريض')}: <strong>${patient.name}</strong></div>
       <div>${t('Date', 'التاريخ')}: ${new Date().toLocaleDateString()}</div>
       <div>${t('Doctor', 'الطبيب')}: ${visit.referringDoctor || '-'}</div>
+      ${visit.visitCode ? `<div>${t('Code', 'الرمز')}: <strong style="letter-spacing:1px;">${visit.visitCode}</strong></div>` : ''}
       <div class="line"></div>
       ${cart.filter(t => t.price > 0).map(t => `<div class="row"><span>${t.testName}</span><span>${currSymbol} ${convertPrice(t.price)}</span></div>`).join('')}
       <div class="line"></div>
